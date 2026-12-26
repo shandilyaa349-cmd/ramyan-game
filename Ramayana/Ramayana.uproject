@@ -1,0 +1,31 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.5",
+  "Category": "Games",
+  "Description": "Ramayana - The Divine Journey: Offline-first ancient Indian epic action-adventure (Panchavati vertical slice). Authored for UE 5.4+/5.5-5.8 Mobile Forward rendering. Uncompiled on headless Linux devbox.",
+  "Modules": [
+    {
+      "Name": "Ramayana",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Engine",
+        "AIModule",
+        "UMG",
+        "EnhancedInput"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "EnhancedInput",
+      "Enabled": true
+    }
+  ],
+  "TargetPlatforms": [
+    "Android",
+    "Linux",
+    "Windows"
+  ],
+  "DisableEnginePluginsByDefault": false
+}

@@ -1,0 +1,52 @@
+# Unreal Engine 5 generated and local directories
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+Builds/Android/*.apk
+Builds/Android/*.aab
+Builds/Android/*.symbols.zip
+Builds/Android/Manifest_*.txt
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.xcworkspace
+*.xcodeproj
+.DS_Store
+Thumbs.db
+
+# Unreal Crash / Log / Backup files
+*.log
+*.tmp
+*.bak
+*.backup
+*.blend1
+*.blend2
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Android / Gradle local artifacts
+.gradle/
+local.properties
+*.keystore
+*.jks
+!*.example.properties
+
+# Local environment / secrets
+.env
+.env.*
+*.pem
+*.key
