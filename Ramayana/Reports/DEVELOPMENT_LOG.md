@@ -42,6 +42,17 @@
   2. `hi_roman.json` (`lore.godavari_hymn.body`): replaced `"bahati hui behti hai"` with `"saath lekar behti hai"`.
   3. `REFERENCE_ANALYSIS.md` & `ASSET_LICENSES.md`: updated concept art status to reference the 9 completed PNGs in `CONCEPT_PROMPTS.md` (`#12`).
 
+### `2026-12-26T18:14:29Z` – `18:36:18Z` — Round 2/3 Completions (`#16`–`#21`)
+- `@ue-gameplay` resolved all 8 Round 1 defects (`#16`).
+- `@blender-assets` generated 16 assets, 17 GLBs, 16 FBXs, 16 POT textures, 20 QA renders, passed Round 3 visual critique (`#19`, `#20`, `#21`; stylized blockout caveat logged).
+- `@qa-verifier` finalized validators, `15/15` automated tests, `QA_REPORT.md`, and `PERFORMANCE_REPORT.md` (`#20`).
+
+### `2026-12-26T19:00:22Z` – `19:01:44Z` — UE5-Only & Free-GPU Research (`#22`)
+- User confirmed **Unreal Engine 5 ONLY (NO Godot)** and requested free Google GPU / plugin / Drive storage research.
+- Authored `Ramayana/Reports/FREE_GPU_AND_UE5_BUILD_RESEARCH.md` using verified host/browser facts from `#22` (`GCP Always Free`, `$300` Free Trial, `Cloud Shell`, `Antigravity Marketplace`/`Starter Tier`, `Google Colab` + official tools/MCP, `Google Drive` `5,120 GB` archive-only constraint, UE5 Linux specs, `EpicGames/UnrealEngine` HTTP 404, and unreached Epic security-check pages).
+- Updated `Ramayana/Reports/KNOWN_ISSUES.md` (`KI-001`, `KI-006`, `KI-015`).
+
 ### Pending Updates
-- `@ue-gameplay`: Round 2 C++/`.uproject`/`.ini` fixes → `@qa-verifier` re-audit.
-- `@blender-assets`: Headless Blender asset pipeline, `.glb`/`.fbx`, `asset_manifest.json`, and QA renders → `@qa-verifier` audit.
+- `@ue-gameplay`: `Tools/Unreal/import_and_build_panchavati.py` + editor-only plugin updates (`#23`).
+- `@toolchain-setup`: `Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` + `README_COLAB_UE5.md` (`#24`).
+- `@qa-verifier`: Audit `#22`–`#24` additions.

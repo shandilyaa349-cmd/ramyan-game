@@ -1,6 +1,6 @@
 # Known Issues, Blockers & Risks — Ramayana: The Divine Journey
 
-**Last Updated Timestamp:** `2026-12-26T18:05:44Z`
+**Last Updated Timestamp:** `2026-12-26T19:00:22Z`
 **Owner:** `director-docs` (cross-referenced with `@qa-verifier` & `@toolchain-setup`)
 
 ---
@@ -9,7 +9,7 @@
 
 | ID | Issue | Status | Impact | Mitigation / Unblock Path |
 | --- | --- | --- | --- | --- |
-| `KI-001` | **Unreal Engine 5 not installed on devbox** (`NO_UE`; 15 GiB RAM, 85 GB avail disk, no GPU) | `BLOCKED` | Cannot compile C++ via UBT, cook `.uasset`/`.umap`, run PIE, or package UE5 APK/AAB here | Open `Ramayana/Ramayana.uproject` on GPU workstation with UE 5.5–5.8+, OR use Godot 4.x import path with exported `.glb` assets |
+| `KI-001` | **Unreal Engine 5 not installed on devbox** (`NO_UE`; 15 GiB RAM, 85 GB avail disk, no GPU; **UE5 ONLY — no Godot** per user directive `#22`) | `BLOCKED` | Cannot compile C++ via UBT, cook `.uasset`/`.umap`, run PIE, or package UE5 APK/AAB here | Supply official UE5 Linux/Windows installation on a dedicated workstation (`32 GB` RAM, `8 GB+` VRAM, 12–16 cores) OR test experimental headless Colab notebook (`Tools/Colab/Ramayana_UE5_Android_Builder.ipynb`) |
 | `KI-002` | **No GPU / headless Linux environment** (`/dev/dri` & `nvidia-smi` absent) | `BLOCKED` | Cannot verify real-time shaders, mobile rendering lighting parity, frame rate, or editor viewport | Use Blender 4.0.2 CPU renders for 3D structural QA; defer real-time shader/lighting tests to workstation + device |
 | `KI-003` | **Android NDK & CMake not installed** in `/opt/android-sdk` | `BLOCKED` | Cannot compile native ARM64 C++ Android libraries here | Deferred on this VM (large download); install matching NDK per chosen UE5 version matrix on build workstation |
 | `KI-004` | **No physical Android device or emulator system images** (`adb devices -l` empty) | `BLOCKED` | Cannot execute touch control, install, FPS, PSS memory, thermal, or battery QA | Attach physical ARM64 Android phone(s) (mid-range + low-end) in Phase 4 |
@@ -21,7 +21,8 @@
 | ID | Issue | Status | Impact | Mitigation / Unblock Path |
 | --- | --- | --- | --- | --- |
 | `KI-005` | **Google Drive MKV excluded for copyright/lawful access policy** (`Ramayana.2026...WEB-DL...HDHub4u.Ag.mkv`, ID `1a8Ur5tCeT1uYRjBNOn41oknnW29Hihcg`) | `BLOCKED` | Playback/download intentionally skipped because filename indicates an unauthorized third-party commercial film rip; zero timestamps fabricated | Ground all creative direction strictly in public-domain traditional Ramayana texts (`UCLA MANAS` / Valmiki tradition) and original concept art |
-| `KI-006` | **`godot4` not available in Ubuntu 24.04 default apt** (only `godot3 3.5.2-stable-2build4` present) | `INFO` | Cannot install Godot 4 via apt on this VM (engine NOT switched; UE5 preserved) | If adopting Godot 4.x fallback externally, download official Godot 4 Linux/Windows release archive directly |
+| `KI-006` | **No viable free cloud GPU workstation for UE5** (`GCP Always Free`, `$300` Free Trial, `Cloud Shell`, `Antigravity Starter Tier`, `176` Marketplace plugins — see [`FREE_GPU_AND_UE5_BUILD_RESEARCH.md`](FREE_GPU_AND_UE5_BUILD_RESEARCH.md)) | `BLOCKED` | Cannot run interactive UE5 Editor or persistent GPU build VMs for free on Google Cloud / Antigravity | Only **Google Colab** is `PARTIAL / EXPERIMENTAL` for scripted headless runs (no SSH/remote desktop/tunneling, 12h cap, dynamic limits); Drive (`5,120 GB`) is for `.zip`/`.apk` archives only (`drive.mount()` hits `Errno 5` on many small files) |
+| `KI-015` | **GitHub `shandilyaa349-cmd` returns HTTP 404 on `EpicGames/UnrealEngine`** (`#22`) | `BLOCKED` | Cannot access UE5 GitHub source repo automatically; two Epic docs pages (`unrealengine.com/en-US/linux`, `downloading-source-code-in-unreal-engine`) also stopped at security checks (not bypassed) | Link GitHub account to an Epic Games account (accept UE EULA) or download official UE5 Linux archive manually from Epic Games |
 | `KI-007` | **Paid Orchestrator / Gemini 4 Argon / Claude unavailable** in this session | `INFO` | Cannot invoke Gemini 4 Argon directly | Adapted Argon's multi-view + adversarial critic Blender workflow using Gemini Helium |
 | `KI-008` | **No Devanagari font bundled yet** (`Noto Sans Devanagari`) | `NOT TESTED` | Devanagari conjuncts/matras require HarfBuzz + proper font file at engine runtime | Bundle SIL OFL-licensed `Noto Sans Devanagari` + `OFL.txt` during Phase 3 engine integration |
 | `KI-009` | **No recorded voiceover, music, or SFX assets** | `NOT TESTED` | Audio direction is specified in docs only; silent slice until audio production | Record original EN/HI VO + bansuri/percussion/ambience or source verified CC0 audio in Phase 4 |

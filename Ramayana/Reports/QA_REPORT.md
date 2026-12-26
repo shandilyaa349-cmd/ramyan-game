@@ -114,3 +114,25 @@ Inspected all 9 generated PNGs via `view_file` against [`CONCEPT_PROMPTS.md`](..
 3. **Bundle Noto Sans Devanagari (`OFL-1.1`)** and verify Hindi shaping/line wrapping in real UE5 UMG viewports.
 4. **Install Android NDK/CMake** and test signed ARM64 AAB/APK on physical entry-level (`4 GB` RAM) and mid-range (`6–8 GB` RAM) Android hardware (min API 26, target API 36).
 5. **Phase 3 Character Sculpting / Texture Atlasing:** Replace stylized character blockouts with detailed hero/enemy sculpts and pack shared textures to trim duplicate `.glb` payload size (see [`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md)).
+
+---
+
+## 6. Round 4 Audit — UE5-Only Automation, Colab Builder & Free-GPU Research (`2026-12-26T19:07:00Z`)
+
+User confirmed **Unreal Engine 5 ONLY (no Godot)**. Static/syntax/policy audit completed on `#25`, `#26`, `#27` and Round 4 repairs `#29`, `#30`.
+
+| ID | Deliverable | Tier | Status | Evidence & Notes |
+| --- | --- | --- | :---: | --- |
+| R4-01 | `Ramayana/Reports/FREE_GPU_AND_UE5_BUILD_RESEARCH.md` & `KNOWN_ISSUES.md` | Static / Headless | **`PASS`** | Grounded strictly in verified `#22` facts (`GCP Always Free`, `$300` Trial, `Cloud Shell`, `Antigravity` 176 plugins/Starter Tier, `Colab` free-tier bans & `600s` MCP cap, `Drive` `5,120 GB` archive-only constraint, `EpicGames/UnrealEngine` HTTP 404, 2 security-gated Epic pages stopped cleanly). |
+| R4-02 | `Ramayana/Ramayana.uproject` editor-only plugins | Static / Headless | **`PASS`** | Added `PythonScriptPlugin` & `EditorScriptingUtilities` with `"TargetAllowList": ["Editor"]` so Android APKs stay lean. `validate_uproject_and_cpp.py`: `PASS (0/0)`. |
+| R4-03 | `Ramayana/Tools/Unreal/import_and_build_panchavati.py` | Static / Headless | **`PASS`** *(unexecuted)* | `py_compile` exit 0. Round 4 fixes verified on disk: explicit `unreal.Rotator(pitch=..., yaw=..., roll=...)` (`L311`), `DefaultDiffuse`/`DefaultNormal` defaults (`L169–188`), `unreal.Name("CP_PANCHAVATI_START")` (`L451`). Actual UE5 execution remains **`BLOCKED`** pending UE5 install. |
+| R4-04 | `Ramayana/Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` & `README_COLAB_UE5.md` | Static / Headless | **`PASS`** *(unexecuted)* | `nbformat 4.5`, `8` cells (`7/7` pure-Python code cells AST-valid, zero `!` magics). Round 4 enhancements verified on disk: Cell 5 runs `Build.sh RamayanaEditor Linux Development` before `UnrealEditor-Cmd`; Cell 7 redacts `github_pat_`; `README_COLAB_UE5.md` documents JDK 17 override for UE 5.5 Gradle. Live Colab execution remains **`NOT TESTED`** pending user-supplied official Epic archive. |
+| R4-05 | Unified Validator & Unit Suite (`84` files scanned) | Static / Headless | **`PASS`** | `run_all.py`: `4/4 PASS` (`0 FAIL, 0 WARN`); `unittest discover`: `15/15 OK` (`0.020s`). |
+
+### Round 4 Defect Ledger
+| Round | File | Severity | Finding & Verified Fix | Status |
+| :---: | --- | :---: | --- | :---: |
+| R4 (`#28`) | `Tools/Unreal/import_and_build_panchavati.py:303` | **CRITICAL** | Positional `unreal.Rotator(p, y, r)` maps to `(roll, pitch, yaw)` in UE5 Python (would tilt Hut sideways, lay StoneGate/Lakshmana flat, flip enemies upside down, point sun upward). Fixed to keyword args (`L311`, `#30`). | **`PASS`** |
+| R4 (`#28`) | `Tools/Unreal/import_and_build_panchavati.py:179–181` | **MEDIUM** | `NormalTex` connected unconditionally on 8/13 albedo-only MaterialInstances. Bound `/Engine/EngineMaterials/DefaultNormal` & `DefaultDiffuse` defaults (`L169–188`, `#30`). | **`PASS`** |
+| R4 (`#28`) | `Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` (Cell 5 & 7) | **LOW** | Added `Build.sh RamayanaEditor Linux Development` before headless Python import, `github_pat_` log redaction, and JDK 17 note (`#29`). | **`PASS`** |
+
