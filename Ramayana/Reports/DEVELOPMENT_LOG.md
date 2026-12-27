@@ -62,9 +62,23 @@
 - Updated root `README.md` with **Open in Colab** badge, **GitHub Actions CI** summary, UE5-only (NO Godot) framing, and `350bc77` + Round 5 counts.
 - Updated `Ramayana/Reports/KNOWN_ISSUES.md` (`KI-013`, `KI-016`).
 
-### Pending Updates (Round 5 In Progress)
-- `@toolchain-setup`: `.github/workflows/{validate_ramayana,build_ue5_android}.yml` + upgraded Colab git/LFS/secret support (`#32`).
-- `@blender-assets`: Round 5 visual realism upgrade (sculpted faces, hands, paduka, zari dhoti, foliage leaf cards, golden-hour lighting) (`#33`).
-- `@visual-design`: `Tools/Assets/slice_ui_icons.py` + 9 sliced `256×256` RGBA UI icons + checkerboard preview (`#34`).
-- `@ue-gameplay`: UI icon import + Mobile Forward lookdev (`MI_Water_Godavari`, `MI_Foliage_Masked`, golden-hour lights) (`#35`).
-- `@qa-verifier`: Round 5 audit.
+### `2026-12-26T18:16:20Z` – `18:39:01Z` — Round 5 Completed & Verified (`#39`–`#46`, commit `dea4b9a`)
+- `@toolchain-setup`: `.github/workflows/{validate_ramayana,build_ue5_android}.yml` + upgraded 1-tap Colab `.ipynb` (`PASS` `#40`).
+- `@ue-gameplay`: UI icon import + Mobile Forward lookdev (`MI_Water_Godavari`, `MI_Foliage_Masked`, golden-hour lighting); fixed 3 `unreal.Color` BGRA positional bugs → explicit `r/g/b/a` kwargs (`#41`, `PASS` `#46`).
+- `@director-docs`: aligned quest IDs across `PHONE_DEV_GUIDE.md` & `CHAPTERS_AND_QUESTS.md` to `Q_PANCHAVATI_MAIN` / `Q_PANCHAVATI_SHRINE` (`#42`, `PASS` `#46`).
+- `@visual-design`: `slice_ui_icons.py` + `9/9` byte-identical `256×256` RGBA UI icons in `ArtSource/Textures/UI/` & `Content/UI/Icons/` + checkerboard `preview_icons_alpha.png` (`#44`, `PASS` `#46`).
+- `@blender-assets`: Characters v2 (facial planes, 1024px tilak/eyes/zari, articulated hands, wooden `paduka`, Brute armor/gada), RGBA leaf-cluster canopies, marigold toran, fluted StoneGate & golden-hour mist (`16` assets = `68,978` LOD0 tris, `207,872` instanced scene tris, `21` textures, `21` renders; `#45`, `PASS` `#46` with Brute/hand backlog).
+- `@qa-verifier`: `run_all.py` **`4/4 PASS` (`88` files secret-scanned)**, `15/15` unit tests OK (`#46`).
+
+### Live Playable Web Preview Deploy (`b127c05`, `07f6d74`)
+- Deployed companion 3D Panchavati web preview live to GitHub Pages (`https://shandilyaa349-cmd.github.io/ramyan-game/`) and archived to Drive `MyDrive/Ramayana - The Divine Journey/06 - Live Playable Web Preview` (`b127c05`, polished in `07f6d74`: lotus favicon, non-overlapping interact pill, softer river sheen).
+
+## Session — `2026-12-27` (UTC)
+
+### `2026-12-27T03:25:21Z` – `03:26:58Z` — Round 6 Polish, Playability & PWA Sprint (`#47`–`#51`)
+- Updated `KNOWN_ISSUES.md` (fixed stale `KI-013`, added Live Playable Web Preview status table), root `README.md` (live link, Android PWA Home Screen install tip, Drive archive ref, UE5-only APK note), and `DEVELOPMENT_LOG.md`.
+- Pending Round 6 deliverables from peers:
+  - `@blender-assets` (`#47`): Brute `gada` bronze roughness, lamellar cuirass overlap, Rama/Lakshmana right-hand finger-bead closure.
+  - `@ue-gameplay` (`#48`): WebPreview solid obstacle/river/bridge collision, procedural animation, combat feel/parry telegraphs, animated GLSL water/waterfall, Web Audio ambience/footsteps, Cancel Aim pill, zero Google Fonts, `manifest.json`, `sw.js`.
+  - `@toolchain-setup` (`#50`): PWA `icon_lotus_{192,512}.png` + optimized `WebPreview/public/assets/*.glb`.
+  - `@qa-verifier` (`#51`): Round 6 independent QA sign-off.

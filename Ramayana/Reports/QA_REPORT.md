@@ -160,4 +160,19 @@ All Round 5 assignments (`#32`–`#36`, resumed `#43`) audited via automated val
 | R5 (Backlog) | `enemies_lineup.png` (`SM_Enemy_Brute`) | Non-blocking (Phase 3) | Brute's golden `gada` mace head is specularly blown out near white (reads like a glowing swirl), and lamellar chest/shoulder plates sit slightly spaced like flat silver slats. |
 | R5 (Backlog) | `rama_front.png` & `lakshmana_perspective.png` | Non-blocking (Phase 3) | Right-hand articulated finger beads show tiny visual gaps below the wrist cuff rather than a fused palm mesh. Characters remain accurately tagged as `"stylized-realistic mobile character v2"` (not film-grade sculpted meshes). |
 
+---
+
+## 8. Round 6 Audit — Targeted Character Polish, Live WebPreview PWA & GLB Optimization (`2026-12-27T03:39:00Z`)
+
+All 4 Round 6 assignments (`#47`–`#50`, checklist `#51`) independently verified and **`PASS`**:
+
+| ID | Deliverable | Tier | Status | Evidence & Notes |
+| --- | --- | --- | :---: | --- |
+| R6-01 | Blender Character Polish (`#54`) | Static / Headless | **`PASS`** | `validate_assets_manifest.py`: `PASS (0/0)` — `16` assets (`74,994` LOD0 / `40,066` LOD1 / `21,705` LOD2 tris; `213,888` instanced scene tris). Visually verified via `view_file`: Brute `gada` mace head now sculpted vertically-fluted aged bronze (zero specular blowout); Brute lamellar slats tightly interlocked (zero torso gaps); Rama/Lakshmana right-hand palms & fingers connected cleanly into wrist cuffs. |
+| R6-02 | Live WebPreview PWA & Gameplay (`#53`) | Static / Headless | **`PASS`** | `node --check game.js` & `sw.js` exit 0; `manifest.json` valid (`fullscreen`/`landscape`, 2 icons exist); zero Google Fonts URLs; zero root-relative `/assets/` or `/vendor/` paths; `sw.js` (`ramayana-v2`) precaches 20/20 existing `public/` files + 3/3 `node_modules/three/` vendor files (mounted by `server.js` / copied on `gh-pages` deploy, wrapped in `Promise.allSettled`). Confirmed `cloneEnemyMaterials`, `resolveObstacles`, `isDeepWater`, `riverShaderMat`, `waterfallShaderMat`, `hitstop`, `damagePop`, `telegraph`, Cancel Aim pill, Web Audio breeze/footsteps, and portrait rotate tip. Live browser/phone playtest **`NOT TESTED`**. |
+| R6-03 | PWA Icons & Optimized GLBs (`#55`) | Static / Headless | **`PASS`** | Visually inspected `icon_lotus_512.png` (`512×512` RGBA, crisp gold rounded border on `#1e1710`) + verified `icon_lotus_192.png` (`192×192` RGBA). Independently parsed both optimized GLBs: `Panchavati_VerticalSlice.glb` `11,365,932 B` → **`4,253,256 B` (`4.06 MiB`, -62.6%)**, `magic=b'glTF' v2`, 4-byte chunk alignment, `149` nodes (all 4 required nodes present), `21` images (`<=512px`, `tex_foliage_leaf_card` RGBA alpha intact); `SM_Prop_Arrow.glb` `1,437,368 B` → **`69,700 B` (`0.07 MiB`, -95.2%)**. |
+| R6-04 | Docs Cleanup (`#52`) | Static / Headless | **`PASS`** | `KNOWN_ISSUES.md` (`KI-013` updated + Live Web Preview table), `README.md` (Play Live badge + PWA install tip), `DEVELOPMENT_LOG.md`. `16` markdown files, `0` broken local links. |
+| R6-05 | Unified Suite (`run_all.py` + `unittest`) | Static / Headless | **`PASS`** | Added `node_modules` to `validate_no_secrets.py` `SKIP_DIRS`. `run_all.py`: `4/4 PASS` (`0 FAIL, 0 WARN`, `102` files secret-scanned); `unittest discover`: `15/15 OK` (`0.025s`). |
+
+
 

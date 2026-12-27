@@ -681,6 +681,9 @@ def build_material_library(textures: Dict[str, str]) -> Dict[str, bpy.types.Mate
         "bronze": get_or_create_material(
             "MAT_GoldBronze", base_color=(0.76, 0.56, 0.22, 1.0), roughness=0.34, metallic=0.88,
         ),
+        "bronze_aged": get_or_create_material(
+            "MAT_AgedBronze", base_color=(0.48, 0.33, 0.14, 1.0), roughness=0.44, metallic=0.72,
+        ),
         "iron": get_or_create_material(
             "MAT_AncientIron", base_color=(0.26, 0.26, 0.28, 1.0), roughness=0.45, metallic=0.82,
         ),

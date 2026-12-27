@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Pattern, Tuple
 
-SKIP_DIRS = {".git", "__pycache__", "Builds", "DerivedDataCache", "Intermediate", "Saved", "Binaries"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules", "Builds", "DerivedDataCache", "Intermediate", "Saved", "Binaries"}
 BINARY_EXTS = {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".tga",
     ".glb", ".gltf", ".fbx", ".blend", ".blend1", ".obj",

@@ -107,3 +107,18 @@
 | 20-Min Thermal Soak / Throttling | No >20% FPS drop, safe skin temp | — | **`NOT TESTED`** |
 | Final Signed AAB / APK Download Size | Lean vertical slice (`<250–500 MB`) | — | **`NOT TESTED`** |
 | Battery Drain (`mAh` / 15 min) | Baseline after first APK | — | **`NOT TESTED`** |
+
+---
+
+## 7. Round 6 Geometry & WebPreview GLB Optimization Delta (`2026-12-27T07:50:00Z`)
+
+- **Source 3D Assets (Round 6 `#54`):**
+  - `16` assets: **`74,994`** LOD0 / **`40,066`** LOD1 (`-46.6%`) / **`21,705`** LOD2 (`-71.1%`) tris (`+6,016` LOD0 tris vs Round 5 for sculpted fluted Brute `gada` mace, interlocked lamellar cuirass, and seamless wrist-palm hand joins).
+  - Full instanced `Panchavati_VerticalSlice`: **`213,888`** tris across `149` mesh objects (`26` bones, `<=4` inf, `100%` UV/UCX, `z_min=0.000m`).
+  - `21` PBR textures: `7,775,042 B` (`7.41 MiB`) disk — unchanged from Round 5.
+- **Optimized WebPreview GLB Copies (`Ramayana/WebPreview/public/assets/` — `#55`):**
+  - `Panchavati_VerticalSlice.glb`: `11,365,932 B` (`10.84 MiB`) → **`4,253,256 B` (`4.06 MiB`, `-62.6%`)**; `21` embedded images resized `<=512px`, `tex_foliage_leaf_card` RGBA alpha intact.
+  - `SM_Prop_Arrow.glb`: `1,437,368 B` (`1.37 MiB`) → **`69,700 B` (`0.07 MiB`, `-95.2%`)**.
+  - PWA Icons: `icon_lotus_192.png` (`33,989 B`) + `icon_lotus_512.png` (`169,500 B`).
+  - Web runtime FPS/PSS/battery on physical phone remain **`NOT TESTED`**.
+

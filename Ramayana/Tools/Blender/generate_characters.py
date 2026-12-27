@@ -344,8 +344,8 @@ def _build_body_parts(
             Vector((0.250 * sgn * w, 0.016 * w, 1.25 * h)),
             Vector((0.292 * sgn * w, 0.020 * w, 1.13 * h)),
             Vector((0.320 * sgn * w, -0.020 * w, 1.00 * h)),
-            Vector((0.338 * sgn * w, -0.056 * w, 0.89 * h)),
-            Vector((0.342 * sgn * w, -0.068 * w, 0.848 * h)),
+            Vector((0.338 * sgn * w, -0.056 * w, 0.905 * h)),
+            Vector((0.342 * sgn * w, -0.070 * w, 0.858 * h)),
         ]
         arm_rads = [
             (0.068 * w * bulk, 0.064 * w * bulk),
@@ -353,33 +353,38 @@ def _build_body_parts(
             (0.052 * w * bulk, 0.050 * w * bulk),
             (0.044 * w * bulk, 0.042 * w * bulk),
             (0.046 * w * bulk, 0.042 * w * bulk),
-            (0.033 * w * bulk, 0.029 * w * bulk),
-            (0.029 * w * bulk, 0.022 * w * bulk),
+            (0.036 * w * bulk, 0.032 * w * bulk),
+            (0.032 * w * bulk, 0.026 * w * bulk),
         ]
         _loft_limb(bm_arms, arm_pts, arm_rads, segments=12)
 
-        # Articulated Hand: palm + thumb + curled finger grip wrap
-        palm_c = Vector((0.342 * sgn * w, -0.072 * w, 0.822 * h))
+        # Seamless Articulated Hand: palm overlaps solidly up into wrist cuff & encloses finger roots!
+        palm_c = Vector((0.342 * sgn * w, -0.072 * w, 0.832 * h))
         bmesh.ops.create_cube(
             bm_arms, size=1.0,
-            matrix=Matrix.Translation(palm_c) @ Matrix.Diagonal((0.034 * w * bulk, 0.066 * w * bulk, 0.072 * h, 1.0)),
+            matrix=Matrix.Translation(palm_c) @ Matrix.Diagonal((0.040 * w * bulk, 0.070 * w * bulk, 0.104 * h, 1.0)),
         )
-        # Curved finger curl wrapping gently forward-inward
+        # Compact wrist-to-palm bridge loft so Subsurf never pinches a gap below cuff!
+        bmesh.ops.create_uvsphere(
+            bm_arms, u_segments=10, v_segments=8, radius=0.034 * w * bulk,
+            matrix=Matrix.Translation((0.342 * sgn * w, -0.072 * w, 0.870 * h)) @ Matrix.Diagonal((0.78, 0.96, 1.20, 1.0)),
+        )
+        # Curved finger mass rooted cleanly inside lower palm (no separated beads!)
         for fi in range(4):
-            fy = -0.095 * w + fi * 0.015 * w
+            fy = -0.094 * w + fi * 0.0145 * w
             f_pts = [
-                Vector((0.344 * sgn * w, fy, 0.788 * h)),
-                Vector((0.338 * sgn * w, fy - 0.008 * w, 0.766 * h)),
-                Vector((0.320 * sgn * w, fy - 0.010 * w, 0.760 * h)),
+                Vector((0.342 * sgn * w, fy, 0.812 * h)),
+                Vector((0.340 * sgn * w, fy - 0.005 * w, 0.782 * h)),
+                Vector((0.330 * sgn * w, fy - 0.008 * w, 0.764 * h)),
             ]
-            _sweep_tube(bm_arms, f_pts, [0.008 * w, 0.007 * w, 0.0055 * w], segments=6)
-        # Opposable thumb curling toward palm
+            _sweep_tube(bm_arms, f_pts, [0.0115 * w, 0.010 * w, 0.008 * w], segments=6)
+        # Opposable thumb rooted firmly inside palm side
         t_pts = [
-            Vector((0.325 * sgn * w, -0.092 * w, 0.832 * h)),
-            Vector((0.314 * sgn * w, -0.106 * w, 0.808 * h)),
-            Vector((0.324 * sgn * w, -0.102 * w, 0.790 * h)),
+            Vector((0.332 * sgn * w, -0.088 * w, 0.840 * h)),
+            Vector((0.318 * sgn * w, -0.104 * w, 0.816 * h)),
+            Vector((0.324 * sgn * w, -0.102 * w, 0.796 * h)),
         ]
-        _sweep_tube(bm_arms, t_pts, [0.010 * w, 0.009 * w, 0.007 * w], segments=6)
+        _sweep_tube(bm_arms, t_pts, [0.0125 * w, 0.011 * w, 0.0085 * w], segments=6)
     arms_obj = _mesh_from_bmesh(name + "_Arms", bm_arms, col, skin_mat, smooth=True, auto_smooth=False)
     _add_subsurf(arms_obj, 1)
     parts.append(arms_obj)
@@ -751,18 +756,26 @@ def _build_enemy_base_gear(
         # Angular layered riveted pauldrons!
         for sgn in (-1.0, 1.0):
             _build_angular_pauldron(bm_armor, sgn, Vector((0.205 * sgn * w * bulk, 0.0, 1.43 * h)), scale=w * bulk)
-        # Segmented lamellar chest cuirass tiers
-        for t_idx in range(3):
-            zc = 1.19 * h + t_idx * 0.088 * h
-            rx = (0.175 + t_idx * 0.014) * w * bulk
-            ry = (0.136 + t_idx * 0.008) * w * bulk
+        # Tightly interlocking shingled lamellar chest cuirass (zero exposed torso gaps!) + inner backing plate
+        _loft_ellipses(
+            bm_armor,
+            [
+                (Vector((0, -0.01 * w, 1.15 * h)), 0.168 * w * bulk, 0.130 * w * bulk, 0.0),
+                (Vector((0, -0.01 * w, 1.44 * h)), 0.198 * w * bulk, 0.138 * w * bulk, 0.0),
+            ],
+            segments=14, cap_bottom=True, cap_top=True,
+        )
+        for t_idx in range(4):
+            zc = 1.155 * h + t_idx * 0.068 * h
+            rx = (0.178 + t_idx * 0.010) * w * bulk
+            ry = (0.139 + t_idx * 0.006) * w * bulk
             _loft_ellipses(
                 bm_armor,
                 [
-                    (Vector((0, -0.01 * w, zc)), rx, ry, 0.0),
-                    (Vector((0, -0.01 * w, zc + 0.072 * h)), rx * 1.04, ry * 1.03, 0.0),
+                    (Vector((0, -0.01 * w, zc)), rx * 1.04, ry * 1.03, 0.0),
+                    (Vector((0, -0.01 * w, zc + 0.088 * h)), rx, ry, 0.0),
                 ],
-                segments=12, cap_bottom=False, cap_top=False,
+                segments=14, cap_bottom=False, cap_top=False,
             )
         # Angular waist tasset plates
         for sgn in (-1.0, 1.0):
@@ -808,7 +821,7 @@ def _build_curved_blade_in_right_hand(name: str, col: bpy.types.Collection, mats
 
 
 def _build_gada_mace_in_right_hand(name: str, col: bpy.types.Collection, mats: Dict[str, bpy.types.Material], h: float, w: float, bulk: float) -> List[bpy.types.Object]:
-    """Traditional ribbed bronze/iron Gada mace seated firmly inside right hand."""
+    """Traditional vertically-ribbed pear-shaped Gada mace in aged cast bronze (no mirror blowout!)."""
     hx, hy, hz = -0.342 * w * bulk, -0.075 * w, 0.818 * h
     axis = Vector((0.0, -0.92, 0.36)).normalized()
     bm_shaft = bmesh.new()
@@ -816,25 +829,46 @@ def _build_gada_mace_in_right_hand(name: str, col: bpy.types.Collection, mats: D
     shaft = _mesh_from_bmesh(name + "_MaceShaft", bm_shaft, col, mats["iron"])
 
     bm_head = bmesh.new()
-    head_c = Vector((hx, hy, hz)) + axis * 0.82
+    head_c = Vector((hx, hy, hz)) + axis * 0.84
     rot_q = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    # Fluted ribbed pear-shaped traditional gada body
-    for r_idx in range(7):
-        t = r_idx / 6.0
-        z_l = (t - 0.5) * 0.32
-        rad = 0.08 + 0.095 * math.sin(t * math.pi)
-        bmesh.ops.create_cone(
-            bm_head, cap_ends=True, cap_tris=False, segments=12,
-            radius1=rad, radius2=rad * 0.96, depth=0.06,
-            matrix=Matrix.Translation(head_c) @ rot_q @ Matrix.Translation((0, 0, z_l)),
-        )
-    # Tapered crown finial tip
+    # Sculpted fluted pear-shaped core (smoothly lathed vertical profile with 8 crisp rib ridges)
+    segs = 16
+    rings_rz = [
+        (0.042, -0.17),
+        (0.118, -0.10),
+        (0.156, -0.01),
+        (0.148, 0.08),
+        (0.105, 0.15),
+        (0.048, 0.19),
+    ]
+    rings = []
+    for rad, z_l in rings_rz:
+        ring = []
+        for s in range(segs):
+            ang = 2.0 * math.pi * s / segs
+            flute = 1.0 + 0.13 * (1.0 if s % 2 == 0 else -0.6)
+            lp = Vector((math.cos(ang) * rad * flute, math.sin(ang) * rad * flute, z_l))
+            ring.append(bm_head.verts.new(head_c + (rot_q @ lp)))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm_head.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+    bm_head.faces.new(list(reversed(rings[0])))
+    bm_head.faces.new(rings[-1])
+    # Base collar ferrule + tapered finial spike
+    bmesh.ops.create_cone(
+        bm_head, cap_ends=True, cap_tris=False, segments=12,
+        radius1=0.056, radius2=0.044, depth=0.05,
+        matrix=Matrix.Translation(head_c - axis * 0.185) @ rot_q,
+    )
     bmesh.ops.create_cone(
         bm_head, cap_ends=True, cap_tris=False, segments=10,
-        radius1=0.055, radius2=0.008, depth=0.14,
-        matrix=Matrix.Translation(head_c + axis * 0.22) @ rot_q,
+        radius1=0.046, radius2=0.008, depth=0.12,
+        matrix=Matrix.Translation(head_c + axis * 0.24) @ rot_q,
     )
-    head = _mesh_from_bmesh(name + "_MaceHead", bm_head, col, mats["bronze"], smooth=False)
+    head = _mesh_from_bmesh(name + "_MaceHead", bm_head, col, mats["bronze_aged"], smooth=False)
     return [shaft, head]
 
 

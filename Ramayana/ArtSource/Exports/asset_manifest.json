@@ -337,23 +337,23 @@
       "lods": {
         "LOD0": {
           "name": "SM_Hero_Rama",
-          "triangles": 13418,
-          "vertices": 7034
+          "triangles": 14618,
+          "vertices": 7638
         },
         "LOD1": {
           "name": "SM_Hero_Rama_LOD1",
-          "triangles": 6976,
-          "vertices": 3809
+          "triangles": 7601,
+          "vertices": 4126
         },
         "LOD2": {
           "name": "SM_Hero_Rama_LOD2",
-          "triangles": 3756,
-          "vertices": 2171
+          "triangles": 4092,
+          "vertices": 2344
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 13418,
-      "vertices_lod0": 7034,
+      "triangles_lod0": 14618,
+      "vertices_lod0": 7638,
       "bounding_box_m": {
         "min": [
           -0.389,
@@ -399,23 +399,23 @@
       "lods": {
         "LOD0": {
           "name": "SM_NPC_Lakshmana",
-          "triangles": 13242,
-          "vertices": 6926
+          "triangles": 14442,
+          "vertices": 7530
         },
         "LOD1": {
           "name": "SM_NPC_Lakshmana_LOD1",
-          "triangles": 6884,
-          "vertices": 3743
+          "triangles": 7508,
+          "vertices": 4059
         },
         "LOD2": {
           "name": "SM_NPC_Lakshmana_LOD2",
-          "triangles": 3707,
-          "vertices": 2133
+          "triangles": 4043,
+          "vertices": 2306
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 13242,
-      "vertices_lod0": 6926,
+      "triangles_lod0": 14442,
+      "vertices_lod0": 7530,
       "bounding_box_m": {
         "min": [
           -0.372,
@@ -461,23 +461,23 @@
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Scout",
-          "triangles": 9742,
-          "vertices": 4994
+          "triangles": 10942,
+          "vertices": 5598
         },
         "LOD1": {
           "name": "SM_Enemy_Scout_LOD1",
-          "triangles": 5358,
-          "vertices": 2802
+          "triangles": 6018,
+          "vertices": 3136
         },
         "LOD2": {
           "name": "SM_Enemy_Scout_LOD2",
-          "triangles": 2921,
-          "vertices": 1581
+          "triangles": 3282,
+          "vertices": 1766
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 9742,
-      "vertices_lod0": 4994,
+      "triangles_lod0": 10942,
+      "vertices_lod0": 5598,
       "bounding_box_m": {
         "min": [
           -0.368,
@@ -485,13 +485,13 @@
           0.0
         ],
         "max": [
-          0.361,
+          0.363,
           0.155,
           1.822
         ]
       },
       "dimensions_m": {
-        "width_x": 0.729,
+        "width_x": 0.732,
         "depth_y": 0.789,
         "height_z": 1.822
       },
@@ -523,27 +523,27 @@
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Brute",
-          "triangles": 10162,
-          "vertices": 5250
+          "triangles": 11378,
+          "vertices": 5874
         },
         "LOD1": {
           "name": "SM_Enemy_Brute_LOD1",
-          "triangles": 5284,
-          "vertices": 2811
+          "triangles": 5916,
+          "vertices": 3143
         },
         "LOD2": {
           "name": "SM_Enemy_Brute_LOD2",
-          "triangles": 2845,
-          "vertices": 1589
+          "triangles": 3184,
+          "vertices": 1775
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 10162,
-      "vertices_lod0": 5250,
+      "triangles_lod0": 11378,
+      "vertices_lod0": 5874,
       "bounding_box_m": {
         "min": [
-          -0.675,
-          -1.125,
+          -0.677,
+          -1.153,
           0.0
         ],
         "max": [
@@ -553,8 +553,8 @@
         ]
       },
       "dimensions_m": {
-        "width_x": 1.152,
-        "depth_y": 1.361,
+        "width_x": 1.153,
+        "depth_y": 1.389,
         "height_z": 2.289
       },
       "bone_count": 26,
@@ -585,26 +585,26 @@
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Archer",
-          "triangles": 10916,
-          "vertices": 5674
+          "triangles": 12116,
+          "vertices": 6278
         },
         "LOD1": {
           "name": "SM_Enemy_Archer_LOD1",
-          "triangles": 6002,
-          "vertices": 3217
+          "triangles": 6662,
+          "vertices": 3551
         },
         "LOD2": {
           "name": "SM_Enemy_Archer_LOD2",
-          "triangles": 3274,
-          "vertices": 1848
+          "triangles": 3634,
+          "vertices": 2033
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 10916,
-      "vertices_lod0": 5674,
+      "triangles_lod0": 12116,
+      "vertices_lod0": 6278,
       "bounding_box_m": {
         "min": [
-          -0.353,
+          -0.355,
           -0.237,
           -0.0
         ],
@@ -615,7 +615,7 @@
         ]
       },
       "dimensions_m": {
-        "width_x": 0.742,
+        "width_x": 0.744,
         "depth_y": 0.502,
         "height_z": 1.805
       },
@@ -1040,7 +1040,7 @@
     "river_rock_instances": 34,
     "pathway_waypoints": 14,
     "total_mesh_objects": 149,
-    "total_scene_triangles_instanced": 207872,
+    "total_scene_triangles_instanced": 213888,
     "cameras": [
       "CAM_Establishing",
       "CAM_ThirdPerson_Gameplay",
@@ -1054,7 +1054,7 @@
   "summary": {
     "total_assets": 16,
     "total_textures": 21,
-    "total_lod0_triangles_all_assets": 68978,
+    "total_lod0_triangles_all_assets": 74994,
     "all_uv_mapped": true,
     "all_collision_present": true,
     "all_skeletal_weights_valid": true
