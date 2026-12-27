@@ -4,11 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1e1710" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Ramayana — The Divine Journey</title>
   <link rel="icon" type="image/png" href="./assets/icons/icon_lotus.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon_lotus_192.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -21,6 +23,14 @@
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Ramayana 3D Panchavati World"></canvas>
+  <div id="hurt-vignette" class="hurt-vignette" aria-hidden="true"></div>
+  <div id="damage-popups" class="damage-popups" aria-hidden="true"></div>
+
+  <!-- Dismissible Portrait Rotation Tip -->
+  <div id="portrait-tip" class="portrait-tip" role="status">
+    <span>Rotate phone for landscape play</span>
+    <button id="btn-dismiss-rotate" class="portrait-dismiss" aria-label="Dismiss tip">×</button>
+  </div>
 
   <!-- Loading Overlay -->
   <div id="loading-screen" class="overlay active">
@@ -65,6 +75,7 @@
 
   <!-- Aim Crosshair -->
   <div id="crosshair" class="crosshair hidden" aria-hidden="true">
+    <div id="aim-charge-ring" class="aim-charge-ring"></div>
     <span></span>
   </div>
 
@@ -85,7 +96,7 @@
           <div class="bar"><div id="stamina-fill" class="bar-fill stamina"></div></div>
         </div>
         <div class="hud-counters">
-          <span class="chip"><img src="./assets/icons/icon_quiver.png" alt="" /> <strong id="arrow-count">18</strong></span>
+          <span class="chip"><img src="./assets/icons/icon_quiver.png" alt="" /> <strong id="arrow-count">24</strong></span>
           <span class="chip"><img src="./assets/icons/icon_herb.png" alt="" /> <strong id="herb-count">3</strong></span>
           <span id="companion-pill" class="chip companion" data-loc="hud.companion_status_follow">Lakshmana: Following</span>
         </div>
@@ -117,6 +128,12 @@
       <div id="dialogue-text" class="dialogue-text"></div>
     </div>
     <div id="toast" class="toast hidden"></div>
+
+    <!-- Clear Cancel Aim Pill -->
+    <button id="btn-cancel-aim" class="cancel-aim-pill hidden" aria-label="Cancel Aim">
+      <span>×</span>
+      <span>Cancel Aim</span>
+    </button>
 
     <!-- Contextual Interact Pill -->
     <button id="btn-interact" class="interact-pill hidden">

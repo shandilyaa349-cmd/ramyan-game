@@ -1,0 +1,25 @@
+{
+  "name": "Ramayana — The Divine Journey",
+  "short_name": "Ramayana",
+  "description": "Respectful ancient Indian epic action-adventure set in Panchavati. Offline-first playable vertical slice.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#17120c",
+  "theme_color": "#1e1710",
+  "icons": [
+    {
+      "src": "./assets/icons/icon_lotus_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon_lotus_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
