@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e1710" />
+  <title>Ramayana — The Divine Journey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Ramayana 3D Panchavati World"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="overlay active">
+    <div class="title-card loading-card">
+      <img src="./assets/icons/icon_lotus.png" alt="" class="lotus-emblem" />
+      <h1 data-loc="meta.game_title">Ramayana — The Divine Journey</h1>
+      <p class="subtitle" data-loc="meta.slice_subtitle">Chapter 4: Panchavati — The Sacred Forest</p>
+      <div class="progress-track"><div id="load-bar" class="progress-fill"></div></div>
+      <p id="load-status" class="muted" data-loc="ui.common.loading">Entering Panchavati...</p>
+    </div>
+  </div>
+
+  <!-- Title / Main Menu -->
+  <div id="menu-screen" class="overlay">
+    <div class="menu-gradient"></div>
+    <div class="title-card">
+      <img src="./assets/icons/icon_lotus.png" alt="" class="lotus-emblem" />
+      <p class="eyebrow" data-loc="meta.canon_tag">Inspired by Traditional Epic</p>
+      <h1 data-loc="meta.game_title">Ramayana — The Divine Journey</h1>
+      <p class="subtitle" data-loc="meta.slice_subtitle">Chapter 4: Panchavati — The Sacred Forest</p>
+      <div class="lang-pills" role="group" aria-label="Language">
+        <button class="pill" data-lang="en">English</button>
+        <button class="pill" data-lang="hi_roman">Hinglish</button>
+        <button class="pill" data-lang="hi_devanagari">हिंदी</button>
+      </div>
+      <div class="menu-actions">
+        <button id="btn-play" class="btn-primary" data-loc="ui.menu.play">Begin Journey</button>
+        <button id="btn-continue" class="btn-secondary hidden" data-loc="ui.menu.continue">Continue</button>
+        <button id="btn-menu-settings" class="btn-ghost" data-loc="ui.menu.settings">Settings</button>
+      </div>
+      <p class="tiny-note" data-loc="meta.disclaimer_offline">Offline single-player build. Original respectful retelling.</p>
+    </div>
+  </div>
+
+  <!-- Cinematic Caption + Skip -->
+  <div id="cinematic-ui" class="cinematic-bar hidden">
+    <div class="cinema-letterbox top"></div>
+    <div class="cinema-letterbox bottom"></div>
+    <p id="cinema-caption" class="cinema-caption"></p>
+    <button id="btn-skip-cinema" class="btn-skip" data-loc="ui.common.skip">Skip Cinematic</button>
+  </div>
+
+  <!-- Aim Crosshair -->
+  <div id="crosshair" class="crosshair hidden" aria-hidden="true">
+    <span></span>
+  </div>
+
+  <!-- Gameplay HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Vitals + Minimap -->
+    <div class="hud-tl">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="112" height="112"></canvas>
+      </div>
+      <div class="vitals">
+        <div class="bar-row">
+          <span class="bar-label" data-loc="hud.health">Prana</span>
+          <div class="bar"><div id="hp-fill" class="bar-fill hp"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label" data-loc="hud.stamina">Ojas</span>
+          <div class="bar"><div id="stamina-fill" class="bar-fill stamina"></div></div>
+        </div>
+        <div class="hud-counters">
+          <span class="chip"><img src="./assets/icons/icon_quiver.png" alt="" /> <strong id="arrow-count">18</strong></span>
+          <span class="chip"><img src="./assets/icons/icon_herb.png" alt="" /> <strong id="herb-count">3</strong></span>
+          <span id="companion-pill" class="chip companion" data-loc="hud.companion_status_follow">Lakshmana: Following</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Active Quest Objective -->
+    <div class="hud-tc">
+      <div class="quest-banner">
+        <span class="quest-tag" data-loc="hud.quest_tracker">Active Objective</span>
+        <div id="quest-objective-text" class="quest-obj"></div>
+        <div id="quest-dist" class="quest-dist"></div>
+      </div>
+    </div>
+
+    <!-- Top Right: Journal & Pause -->
+    <div class="hud-tr">
+      <button id="btn-journal" class="icon-btn-sm" aria-label="Quest Journal">
+        <img src="./assets/icons/icon_scroll.png" alt="" />
+      </button>
+      <button id="btn-pause" class="icon-btn-sm" aria-label="Pause">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+    </div>
+
+    <!-- Subtitle / Toast Banner -->
+    <div id="dialogue-box" class="dialogue-box hidden">
+      <div id="dialogue-speaker" class="dialogue-speaker"></div>
+      <div id="dialogue-text" class="dialogue-text"></div>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Contextual Interact Pill -->
+    <button id="btn-interact" class="interact-pill hidden">
+      <img src="./assets/icons/icon_diya_lamp.png" alt="" />
+      <span id="interact-label" data-loc="action.interact">Interact</span>
+    </button>
+
+    <!-- Enemy Target Bar -->
+    <div id="enemy-hud" class="enemy-hud hidden">
+      <div id="enemy-name" class="enemy-name"></div>
+      <div class="bar"><div id="enemy-hp-fill" class="bar-fill enemy"></div></div>
+    </div>
+
+    <!-- Bottom Left: Virtual Joystick -->
+    <div id="joystick-zone" class="joystick-zone">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Action Cluster -->
+    <div id="action-cluster" class="action-cluster">
+      <button id="btn-aim" class="act-btn act-aim" data-action="aim" aria-label="Aim Bow">
+        <img src="./assets/icons/icon_bow_arrow.png" alt="" />
+        <span data-loc="action.aim">Aim</span>
+      </button>
+      <button id="btn-attack" class="act-btn act-primary" data-action="attack" aria-label="Strike">
+        <img src="./assets/icons/icon_sword.png" alt="" />
+        <span data-loc="action.attack">Strike</span>
+      </button>
+      <button id="btn-guard" class="act-btn act-guard" data-action="guard" aria-label="Guard">
+        <img src="./assets/icons/icon_shield.png" alt="" />
+        <span data-loc="action.guard">Guard</span>
+      </button>
+      <button id="btn-dodge" class="act-btn act-dodge" data-action="dodge" aria-label="Dodge">
+        <span class="act-glyph">⟫</span>
+        <span data-loc="action.dodge">Dodge</span>
+      </button>
+      <button id="btn-jump" class="act-btn act-jump" data-action="jump" aria-label="Jump">
+        <span class="act-glyph">↑</span>
+        <span data-loc="action.jump">Jump</span>
+      </button>
+      <button id="btn-heal" class="act-btn act-heal" data-action="heal" aria-label="Use Herb">
+        <img src="./assets/icons/icon_herb.png" alt="" />
+      </button>
+    </div>
+
+    <div class="desktop-hint">WASD Move • Drag Look • Space Jump • Shift Dodge • J/Click Strike • F/Right-Click Bow • G Guard • E Interact</div>
+  </div>
+
+  <!-- Quest Journal Modal -->
+  <div id="journal-modal" class="overlay modal-bg hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2><img src="./assets/icons/icon_scroll.png" alt="" /> <span data-loc="hud.quest_tracker">Quests</span></h2>
+        <button id="btn-close-journal" class="btn-close" aria-label="Close">×</button>
+      </div>
+      <div id="journal-content" class="journal-list"></div>
+    </div>
+  </div>
+
+  <!-- Pause / Settings Modal -->
+  <div id="settings-modal" class="overlay modal-bg hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 data-loc="ui.settings.title">Settings</h2>
+        <button id="btn-close-settings" class="btn-close" aria-label="Close">×</button>
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.language">Language</label>
+        <div class="lang-pills compact">
+          <button class="pill" data-lang="en">EN</button>
+          <button class="pill" data-lang="hi_roman">Hinglish</button>
+          <button class="pill" data-lang="hi_devanagari">हिंदी</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.graphics">Graphics Quality</label>
+        <select id="opt-graphics">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.sensitivity">Camera Sensitivity</label>
+        <input id="opt-sensitivity" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.hud_scale">Touch Button Scale</label>
+        <input id="opt-hud-scale" type="range" min="0.75" max="1.25" step="0.05" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.volume_master">Master Audio</label>
+        <input id="opt-audio" type="checkbox" checked />
+      </div>
+      <div class="setting-row">
+        <label data-loc="ui.settings.reduced_motion">Reduced Motion</label>
+        <input id="opt-reduced-motion" type="checkbox" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-primary" data-loc="ui.pause.resume">Resume</button>
+        <button id="btn-checkpoint" class="btn-secondary" data-loc="ui.pause.restart_checkpoint">Return to Checkpoint</button>
+        <button id="btn-main-menu" class="btn-ghost" data-loc="ui.pause.main_menu">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Modal -->
+  <div id="complete-modal" class="overlay modal-bg hidden">
+    <div class="title-card">
+      <img src="./assets/icons/icon_lotus.png" alt="" class="lotus-emblem" />
+      <h1 data-loc="cin.complete.title">Peace Restored to Panchavati</h1>
+      <p class="subtitle" data-loc="cin.complete.body">The guardian diya glows softly over the valley. Your vertical slice journey is complete.</p>
+      <p id="complete-stats" class="muted"></p>
+      <div class="menu-actions">
+        <button id="btn-explore-free" class="btn-primary">Continue Exploring</button>
+        <button id="btn-replay" class="btn-secondary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
