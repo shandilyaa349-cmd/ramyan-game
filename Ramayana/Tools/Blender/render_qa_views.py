@@ -32,7 +32,7 @@ def _configure_cycles_cpu(width: int = 800, height: int = 600, samples: int = 24
     scene.cycles.max_bounces = 4
     scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 2
-    scene.cycles.transparent_max_bounces = 4
+    scene.cycles.transparent_max_bounces = 16
     scene.cycles.use_denoising = False  # safe across minimal apt Blender builds
 
     scene.render.resolution_x = width
@@ -193,17 +193,39 @@ def render_panchavati_views(scene_blend: str, out_dir: str, width: int = 960, he
     return written
 
 
+def render_face_closeup(blend_file: str, out_path: str, width: int = 768, height: int = 768, samples: int = 30) -> str:
+    """Close-up portrait render verifying sculpted facial planes, painted eyes/tilak, lotus crest & mala."""
+    bpy.ops.wm.open_mainfile(filepath=blend_file)
+    scene = bpy.context.scene
+    _configure_cycles_cpu(width=width, height=height, samples=samples)
+    _setup_studio_lighting()
+    for o in scene.objects:
+        if o.type == "MESH":
+            o.hide_render = o.name.startswith("UCX_") or "_LOD1" in o.name or "_LOD2" in o.name
+    cam_data = bpy.data.cameras.new("FaceCamData")
+    cam = bpy.data.objects.new("FaceCam", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    # Rama head sits around z=1.60..1.90m (h=1.02)
+    target = Vector((0.0, -0.02, 1.66))
+    _aim_camera(cam, Vector((0.18, -0.78, 1.68)), target, lens=65.0)
+    scene.render.filepath = out_path
+    bpy.ops.render.render(write_still=True)
+    return out_path
+
+
 def render_all_qa_views() -> List[str]:
     paths = get_project_paths()
     bdir = paths["art_blend"]
     rdir = paths["art_renders"]
     rendered: List[str] = []
 
-    # 1. Hero Rama (4-angle turnaround)
+    # 1. Hero Rama (4-angle turnaround + close-up face portrait!)
     rendered += render_turntable(os.path.join(bdir, "SM_Hero_Rama.blend"), "rama", rdir, ["front", "side", "rear", "perspective"], width=768, height=768, samples=26, dist_mult=2.55)
+    rendered.append(render_face_closeup(os.path.join(bdir, "SM_Hero_Rama.blend"), os.path.join(rdir, "rama_closeup_face.png"), width=768, height=768, samples=30))
 
     # 2. Lakshmana perspective check
-    rendered += render_turntable(os.path.join(bdir, "SM_NPC_Lakshmana.blend"), "lakshmana", rdir, ["perspective"], width=768, height=768, samples=22, dist_mult=2.55)
+    rendered += render_turntable(os.path.join(bdir, "SM_NPC_Lakshmana.blend"), "lakshmana", rdir, ["perspective"], width=768, height=768, samples=24, dist_mult=2.55)
 
     # 3. Hermitage Hut (4-angle turnaround)
     rendered += render_turntable(os.path.join(bdir, "SM_Arch_HermitageHut.blend"), "hermitage", rdir, ["front", "side", "rear", "perspective"], width=800, height=560, samples=24, dist_mult=2.85)
@@ -220,7 +242,7 @@ def render_all_qa_views() -> List[str]:
                 (os.path.join(bdir, "SM_Enemy_Archer.blend"), 1.55),
             ],
             os.path.join(rdir, "enemies_lineup.png"),
-            width=960, height=640, samples=22,
+            width=960, height=640, samples=24,
         )
     )
 
@@ -239,12 +261,12 @@ def render_all_qa_views() -> List[str]:
         )
     )
 
-    # 7. Environment assets preview (Banyan + Sal + RiverRock + WaterfallCliff)
-    rendered += render_turntable(os.path.join(bdir, "SM_Env_BanyanTree.blend"), "banyan_tree", rdir, ["perspective"], width=768, height=576, samples=18, dist_mult=2.45)
-    rendered += render_turntable(os.path.join(bdir, "SM_Env_WaterfallCliff.blend"), "waterfall_cliff", rdir, ["perspective"], width=768, height=576, samples=18, dist_mult=2.45)
+    # 7. Environment assets preview (Banyan + WaterfallCliff)
+    rendered += render_turntable(os.path.join(bdir, "SM_Env_BanyanTree.blend"), "banyan_tree", rdir, ["perspective"], width=768, height=576, samples=22, dist_mult=2.45)
+    rendered += render_turntable(os.path.join(bdir, "SM_Env_WaterfallCliff.blend"), "waterfall_cliff", rdir, ["perspective"], width=768, height=576, samples=22, dist_mult=2.45)
 
     # 8. Panchavati Vertical Slice Scene Views
-    rendered += render_panchavati_views(os.path.join(bdir, "Panchavati_VerticalSlice.blend"), rdir, width=960, height=540, samples=22)
+    rendered += render_panchavati_views(os.path.join(bdir, "Panchavati_VerticalSlice.blend"), rdir, width=960, height=540, samples=26)
 
     print(f"[render_qa_views] Rendered {len(rendered)} PNGs to {rdir}")
     for p in rendered:

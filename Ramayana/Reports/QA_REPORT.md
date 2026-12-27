@@ -136,3 +136,28 @@ User confirmed **Unreal Engine 5 ONLY (no Godot)**. Static/syntax/policy audit c
 | R4 (`#28`) | `Tools/Unreal/import_and_build_panchavati.py:179–181` | **MEDIUM** | `NormalTex` connected unconditionally on 8/13 albedo-only MaterialInstances. Bound `/Engine/EngineMaterials/DefaultNormal` & `DefaultDiffuse` defaults (`L169–188`, `#30`). | **`PASS`** |
 | R4 (`#28`) | `Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` (Cell 5 & 7) | **LOW** | Added `Build.sh RamayanaEditor Linux Development` before headless Python import, `github_pat_` log redaction, and JDK 17 note (`#29`). | **`PASS`** |
 
+---
+
+## 7. Round 5 Audit — Realism Upgrade, RGBA UI Icons, Phone CI & Lookdev (`2026-12-27T02:36:00Z`)
+
+All Round 5 assignments (`#32`–`#36`, resumed `#43`) audited via automated validators, YAML/AST checks, programmatic RGBA checks, and adversarial `view_file` inspection of generated PNGs.
+
+| ID | Deliverable | Tier | Status | Evidence & Notes |
+| --- | --- | --- | :---: | --- |
+| R5-01 | `.github/workflows/validate_ramayana.yml` & `build_ue5_android.yml` (`#39`) | Static / Headless | **`PASS`** | Validated with `/usr/bin/python3` `yaml.safe_load` (`jobs=['validate']`, `jobs=['build-android']`). Honest self-hosted runner disk note, official-only UE5 resolution, secret redaction (`AIza`/`ghp_`/`github_pat_`/`ya29`/`AUTHORIZATION: basic`/passwords). Live GitHub Actions execution **`NOT TESTED`**. |
+| R5-02 | `Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` & `README_COLAB_UE5.md` (`#39`) | Static / Headless | **`PASS`** *(unexecuted)* | `nbformat 4.5`, `7/7` pure-Python code cells AST-valid, clones `ramyan-game` + `git lfs pull` (Drive `.zip` fallback), supports Drive UE5 zip/cache + optional `GH_EPIC_TOKEN`. Live Colab execution **`NOT TESTED`**. |
+| R5-03 | `Tools/Unreal/import_and_build_panchavati.py` (`#37`, `#41`) | Static / Headless | **`PASS`** *(unexecuted)* | `py_compile` exit 0. Round 5 caught & verified fix for `unreal.Color` BGRA positional bug → explicit `r/g/b/a` kwargs (`L528/580/598`, `#41`); `Rotator` kwargs intact (`L509`); `MI_Water_Godavari`, `MI_Foliage_Masked`, UI icon import, golden-hour lighting & unshadowed diya lights. UE5 execution **`BLOCKED`**. |
+| R5-04 | `Docs/PHONE_DEV_GUIDE.md`, `README.md`, `CHAPTERS_AND_QUESTS.md` (`#38`, `#42`) | Static / Headless | **`PASS`** | Round 5 caught & verified fix aligning quest IDs to C++ (`Q_PANCHAVATI_MAIN`, `Q_PANCHAVATI_SHRINE` — zero stale refs). Colab badge + UE5-only notes clean. |
+| R5-05 | `Tools/Assets/slice_ui_icons.py` + `9` RGBA icons (`#44`) | Static / Headless | **`PASS`** | `py_compile` exit 0. Verified `9/9` byte-for-byte identical `256×256` RGBA PNGs in `ArtSource/Textures/UI/` & `Content/UI/Icons/`, `border_alpha=0` on all 9. Inspected `preview_icons_alpha.png` via `view_file`: crisp enclosed-loop cutouts (bowstring/kamandalu handle), soft diya flame aura, zero dark halos, centered lotus. |
+| R5-06 | Blender v2 Assets & `21` QA Renders (`#45`) | Static / Headless | **`PASS`** *(with honest v2 backlog notes)* | `validate_assets_manifest.py`: `PASS (0/0)` — `16` assets (`68,978` LOD0 / `36,865` LOD1 / `19,973` LOD2 tris), `21` textures, `207,872` instanced tris, `26` bones / `<=4` inf, `100%` UV/UCX. Visually inspected `rama_closeup_face`, `rama_front`, `rama_rear`, `lakshmana_perspective`, `enemies_lineup`, `panchavati_{establishing,aerial,gameplay}`, `banyan_tree_perspective`, `hermitage_perspective`, `stone_gate_front`. Massive leap on RGBA frond canopies, golden-hour mist, marigold veranda garland, fluted lotus StoneGate, zari-bordered dhotis, wooden padukas, and painted tilak/eyes! |
+| R5-07 | Unified Suite (`run_all.py` + `unittest`) | Static / Headless | **`PASS`** | `4/4` validators `PASS` (`88` files secret-scanned, `0` findings); `15/15` unit/contract tests `OK` (`0.023s`). |
+
+### Round 5 Defect Ledger & Honest Non-Blocking Polish Backlog
+| Round | File / Asset | Severity | Finding / Status |
+| :---: | --- | :---: | --- |
+| R5 (`#40`) | `Tools/Unreal/import_and_build_panchavati.py` (`L527/579/597`) | **HIGH** | Positional `unreal.Color(r,g,b,a)` maps to `(b,g,r,a)` in UE5 Python (blue diyas/sun, peach sky fill). Fixed to explicit keyword args (`#41`) → **`PASS`**. |
+| R5 (`#40`) | `Docs/PHONE_DEV_GUIDE.md:96` & `CHAPTERS_AND_QUESTS.md` | **LOW** | Stale quest IDs `Q_Main_GuardPanchavati` / `Q_Side_RiverLamps` → aligned to C++ `Q_PANCHAVATI_MAIN` / `Q_PANCHAVATI_SHRINE` (`#42`) → **`PASS`**. |
+| R5 (Backlog) | `enemies_lineup.png` (`SM_Enemy_Brute`) | Non-blocking (Phase 3) | Brute's golden `gada` mace head is specularly blown out near white (reads like a glowing swirl), and lamellar chest/shoulder plates sit slightly spaced like flat silver slats. |
+| R5 (Backlog) | `rama_front.png` & `lakshmana_perspective.png` | Non-blocking (Phase 3) | Right-hand articulated finger beads show tiny visual gaps below the wrist cuff rather than a fused palm mesh. Characters remain accurately tagged as `"stylized-realistic mobile character v2"` (not film-grade sculpted meshes). |
+
+

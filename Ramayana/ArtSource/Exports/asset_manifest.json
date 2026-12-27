@@ -9,7 +9,12 @@
     "ArtSource/Textures/tex_fabric_enemy_albedo.png",
     "ArtSource/Textures/tex_fabric_ochre_albedo.png",
     "ArtSource/Textures/tex_fabric_saffron_albedo.png",
+    "ArtSource/Textures/tex_face_enemy_albedo.png",
+    "ArtSource/Textures/tex_face_lakshmana_albedo.png",
+    "ArtSource/Textures/tex_face_rama_albedo.png",
+    "ArtSource/Textures/tex_foliage_leaf_card.png",
     "ArtSource/Textures/tex_forest_ground_albedo.png",
+    "ArtSource/Textures/tex_marigold_albedo.png",
     "ArtSource/Textures/tex_mud_plaster_albedo.png",
     "ArtSource/Textures/tex_stone_albedo.png",
     "ArtSource/Textures/tex_stone_dark_albedo.png",
@@ -328,43 +333,43 @@
     {
       "asset_id": "SM_Hero_Rama",
       "category": "character_hero",
-      "budget_note": "stylized mobile pre-production blockout, 4000-22000 tris LOD0, <=4 bone inf",
+      "budget_note": "stylized-realistic mobile character v2, <=30000 tris LOD0, <=4 bone inf",
       "lods": {
         "LOD0": {
           "name": "SM_Hero_Rama",
-          "triangles": 11250,
-          "vertices": 5902
+          "triangles": 13418,
+          "vertices": 7034
         },
         "LOD1": {
           "name": "SM_Hero_Rama_LOD1",
-          "triangles": 5850,
-          "vertices": 3195
+          "triangles": 6976,
+          "vertices": 3809
         },
         "LOD2": {
           "name": "SM_Hero_Rama_LOD2",
-          "triangles": 3149,
-          "vertices": 1815
+          "triangles": 3756,
+          "vertices": 2171
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 11250,
-      "vertices_lod0": 5902,
+      "triangles_lod0": 13418,
+      "vertices_lod0": 7034,
       "bounding_box_m": {
         "min": [
           -0.389,
-          -0.272,
+          -0.281,
           -0.0
         ],
         "max": [
           0.42,
           0.292,
-          1.961
+          1.957
         ]
       },
       "dimensions_m": {
         "width_x": 0.808,
-        "depth_y": 0.564,
-        "height_z": 1.961
+        "depth_y": 0.573,
+        "height_z": 1.957
       },
       "bone_count": 26,
       "max_bone_influences": 4,
@@ -378,6 +383,7 @@
       ],
       "textures": [
         "ArtSource/Textures/tex_fabric_saffron_albedo.png",
+        "ArtSource/Textures/tex_face_rama_albedo.png",
         "ArtSource/Textures/tex_wood_plank_albedo.png"
       ],
       "exports": {
@@ -389,43 +395,43 @@
     {
       "asset_id": "SM_NPC_Lakshmana",
       "category": "character_npc",
-      "budget_note": "stylized mobile pre-production blockout, 4000-20000 tris LOD0, <=4 bone inf",
+      "budget_note": "stylized-realistic mobile character v2, <=15000 tris LOD0, <=4 bone inf",
       "lods": {
         "LOD0": {
           "name": "SM_NPC_Lakshmana",
-          "triangles": 11218,
-          "vertices": 5870
+          "triangles": 13242,
+          "vertices": 6926
         },
         "LOD1": {
           "name": "SM_NPC_Lakshmana_LOD1",
-          "triangles": 5832,
-          "vertices": 3170
+          "triangles": 6884,
+          "vertices": 3743
         },
         "LOD2": {
           "name": "SM_NPC_Lakshmana_LOD2",
-          "triangles": 3140,
-          "vertices": 1802
+          "triangles": 3707,
+          "vertices": 2133
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 11218,
-      "vertices_lod0": 5870,
+      "triangles_lod0": 13242,
+      "vertices_lod0": 6926,
       "bounding_box_m": {
         "min": [
           -0.372,
-          -0.255,
+          -0.263,
           0.0
         ],
         "max": [
           0.396,
           0.276,
-          1.901
+          1.897
         ]
       },
       "dimensions_m": {
         "width_x": 0.768,
-        "depth_y": 0.531,
-        "height_z": 1.901
+        "depth_y": 0.54,
+        "height_z": 1.897
       },
       "bone_count": 26,
       "max_bone_influences": 4,
@@ -439,6 +445,7 @@
       ],
       "textures": [
         "ArtSource/Textures/tex_fabric_ochre_albedo.png",
+        "ArtSource/Textures/tex_face_lakshmana_albedo.png",
         "ArtSource/Textures/tex_wood_plank_albedo.png"
       ],
       "exports": {
@@ -450,42 +457,42 @@
     {
       "asset_id": "SM_Enemy_Scout",
       "category": "character_enemy",
-      "budget_note": "stylized mobile pre-production blockout, 4000-12000 tris LOD0, <=4 bone inf",
+      "budget_note": "stylized-realistic mobile character v2, <=15000 tris LOD0, <=4 bone inf",
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Scout",
-          "triangles": 9080,
-          "vertices": 4622
+          "triangles": 9742,
+          "vertices": 4994
         },
         "LOD1": {
           "name": "SM_Enemy_Scout_LOD1",
-          "triangles": 4994,
-          "vertices": 2579
+          "triangles": 5358,
+          "vertices": 2802
         },
         "LOD2": {
           "name": "SM_Enemy_Scout_LOD2",
-          "triangles": 2724,
-          "vertices": 1444
+          "triangles": 2921,
+          "vertices": 1581
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 9080,
-      "vertices_lod0": 4622,
+      "triangles_lod0": 9742,
+      "vertices_lod0": 4994,
       "bounding_box_m": {
         "min": [
-          -0.37,
+          -0.368,
           -0.634,
           0.0
         ],
         "max": [
-          0.365,
-          0.152,
+          0.361,
+          0.155,
           1.822
         ]
       },
       "dimensions_m": {
-        "width_x": 0.735,
-        "depth_y": 0.786,
+        "width_x": 0.729,
+        "depth_y": 0.789,
         "height_z": 1.822
       },
       "bone_count": 26,
@@ -499,7 +506,9 @@
         "UCX_Enemy_Scout"
       ],
       "textures": [
-        "ArtSource/Textures/tex_fabric_enemy_albedo.png"
+        "ArtSource/Textures/tex_fabric_enemy_albedo.png",
+        "ArtSource/Textures/tex_face_enemy_albedo.png",
+        "ArtSource/Textures/tex_wood_plank_albedo.png"
       ],
       "exports": {
         "blend": "ArtSource/Blender/SM_Enemy_Scout.blend",
@@ -510,43 +519,43 @@
     {
       "asset_id": "SM_Enemy_Brute",
       "category": "character_enemy",
-      "budget_note": "stylized mobile pre-production blockout, 4000-12000 tris LOD0, <=4 bone inf",
+      "budget_note": "stylized-realistic mobile character v2, <=15000 tris LOD0, <=4 bone inf",
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Brute",
-          "triangles": 9812,
-          "vertices": 5010
+          "triangles": 10162,
+          "vertices": 5250
         },
         "LOD1": {
           "name": "SM_Enemy_Brute_LOD1",
-          "triangles": 5102,
-          "vertices": 2655
+          "triangles": 5284,
+          "vertices": 2811
         },
         "LOD2": {
           "name": "SM_Enemy_Brute_LOD2",
-          "triangles": 2747,
-          "vertices": 1477
+          "triangles": 2845,
+          "vertices": 1589
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 9812,
-      "vertices_lod0": 5010,
+      "triangles_lod0": 10162,
+      "vertices_lod0": 5250,
       "bounding_box_m": {
         "min": [
-          -0.697,
-          -1.017,
+          -0.675,
+          -1.125,
           0.0
         ],
         "max": [
-          0.499,
-          0.226,
-          2.288
+          0.476,
+          0.236,
+          2.289
         ]
       },
       "dimensions_m": {
-        "width_x": 1.196,
-        "depth_y": 1.243,
-        "height_z": 2.288
+        "width_x": 1.152,
+        "depth_y": 1.361,
+        "height_z": 2.289
       },
       "bone_count": 26,
       "max_bone_influences": 4,
@@ -559,7 +568,9 @@
         "UCX_Enemy_Brute"
       ],
       "textures": [
-        "ArtSource/Textures/tex_fabric_enemy_albedo.png"
+        "ArtSource/Textures/tex_fabric_enemy_albedo.png",
+        "ArtSource/Textures/tex_face_enemy_albedo.png",
+        "ArtSource/Textures/tex_wood_plank_albedo.png"
       ],
       "exports": {
         "blend": "ArtSource/Blender/SM_Enemy_Brute.blend",
@@ -570,43 +581,43 @@
     {
       "asset_id": "SM_Enemy_Archer",
       "category": "character_enemy",
-      "budget_note": "stylized mobile pre-production blockout, 4000-12000 tris LOD0, <=4 bone inf",
+      "budget_note": "stylized-realistic mobile character v2, <=15000 tris LOD0, <=4 bone inf",
       "lods": {
         "LOD0": {
           "name": "SM_Enemy_Archer",
-          "triangles": 10294,
-          "vertices": 5330
+          "triangles": 10916,
+          "vertices": 5674
         },
         "LOD1": {
           "name": "SM_Enemy_Archer_LOD1",
-          "triangles": 5660,
-          "vertices": 3013
+          "triangles": 6002,
+          "vertices": 3217
         },
         "LOD2": {
           "name": "SM_Enemy_Archer_LOD2",
-          "triangles": 3088,
-          "vertices": 1724
+          "triangles": 3274,
+          "vertices": 1848
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 10294,
-      "vertices_lod0": 5330,
+      "triangles_lod0": 10916,
+      "vertices_lod0": 5674,
       "bounding_box_m": {
         "min": [
-          -0.357,
+          -0.353,
           -0.237,
           -0.0
         ],
         "max": [
           0.389,
           0.265,
-          1.815
+          1.805
         ]
       },
       "dimensions_m": {
-        "width_x": 0.746,
+        "width_x": 0.742,
         "depth_y": 0.502,
-        "height_z": 1.815
+        "height_z": 1.805
       },
       "bone_count": 26,
       "max_bone_influences": 4,
@@ -622,6 +633,7 @@
         "ArtSource/Textures/tex_bark_albedo.png",
         "ArtSource/Textures/tex_bark_normal.png",
         "ArtSource/Textures/tex_fabric_enemy_albedo.png",
+        "ArtSource/Textures/tex_face_enemy_albedo.png",
         "ArtSource/Textures/tex_wood_plank_albedo.png"
       ],
       "exports": {
@@ -637,27 +649,27 @@
       "lods": {
         "LOD0": {
           "name": "SM_Arch_HermitageHut",
-          "triangles": 2772,
-          "vertices": 1586
+          "triangles": 3360,
+          "vertices": 1898
         },
         "LOD1": {
           "name": "SM_Arch_HermitageHut_LOD1",
-          "triangles": 1523,
-          "vertices": 953
+          "triangles": 1848,
+          "vertices": 1133
         },
         "LOD2": {
           "name": "SM_Arch_HermitageHut_LOD2",
-          "triangles": 830,
-          "vertices": 589
+          "triangles": 1008,
+          "vertices": 697
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 2772,
-      "vertices_lod0": 1586,
+      "triangles_lod0": 3360,
+      "vertices_lod0": 1898,
       "bounding_box_m": {
         "min": [
           -3.72,
-          -3.445,
+          -3.485,
           0.0
         ],
         "max": [
@@ -668,7 +680,7 @@
       },
       "dimensions_m": {
         "width_x": 7.44,
-        "depth_y": 6.925,
+        "depth_y": 6.965,
         "height_z": 5.35
       },
       "bone_count": 0,
@@ -684,6 +696,7 @@
         "UCX_HermitageHut_Roof"
       ],
       "textures": [
+        "ArtSource/Textures/tex_marigold_albedo.png",
         "ArtSource/Textures/tex_mud_plaster_albedo.png",
         "ArtSource/Textures/tex_stone_albedo.png",
         "ArtSource/Textures/tex_stone_normal.png",
@@ -704,23 +717,23 @@
       "lods": {
         "LOD0": {
           "name": "SM_Arch_StoneGate",
-          "triangles": 1456,
-          "vertices": 802
+          "triangles": 1704,
+          "vertices": 954
         },
         "LOD1": {
           "name": "SM_Arch_StoneGate_LOD1",
-          "triangles": 800,
-          "vertices": 474
+          "triangles": 936,
+          "vertices": 570
         },
         "LOD2": {
           "name": "SM_Arch_StoneGate_LOD2",
-          "triangles": 436,
-          "vertices": 292
+          "triangles": 510,
+          "vertices": 357
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 1456,
-      "vertices_lod0": 802,
+      "triangles_lod0": 1704,
+      "vertices_lod0": 954,
       "bounding_box_m": {
         "min": [
           -3.08,
@@ -769,39 +782,39 @@
       "lods": {
         "LOD0": {
           "name": "SM_Env_BanyanTree",
-          "triangles": 1720,
-          "vertices": 918
+          "triangles": 1884,
+          "vertices": 1572
         },
         "LOD1": {
           "name": "SM_Env_BanyanTree_LOD1",
-          "triangles": 860,
-          "vertices": 488
+          "triangles": 1054,
+          "vertices": 1157
         },
         "LOD2": {
           "name": "SM_Env_BanyanTree_LOD2",
-          "triangles": 446,
-          "vertices": 281
+          "triangles": 565,
+          "vertices": 803
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 1720,
-      "vertices_lod0": 918,
+      "triangles_lod0": 1884,
+      "vertices_lod0": 1572,
       "bounding_box_m": {
         "min": [
-          -6.946,
-          -6.366,
+          -6.902,
+          -8.106,
           -0.08
         ],
         "max": [
-          5.949,
-          6.534,
-          9.957
+          8.016,
+          7.584,
+          11.587
         ]
       },
       "dimensions_m": {
-        "width_x": 12.895,
-        "depth_y": 12.901,
-        "height_z": 10.037
+        "width_x": 14.918,
+        "depth_y": 15.69,
+        "height_z": 11.667
       },
       "bone_count": 0,
       "max_bone_influences": 0,
@@ -815,7 +828,8 @@
       ],
       "textures": [
         "ArtSource/Textures/tex_bark_albedo.png",
-        "ArtSource/Textures/tex_bark_normal.png"
+        "ArtSource/Textures/tex_bark_normal.png",
+        "ArtSource/Textures/tex_foliage_leaf_card.png"
       ],
       "exports": {
         "blend": "ArtSource/Blender/SM_Env_BanyanTree.blend",
@@ -830,39 +844,39 @@
       "lods": {
         "LOD0": {
           "name": "SM_Env_SalTree",
-          "triangles": 656,
-          "vertices": 350
+          "triangles": 636,
+          "vertices": 605
         },
         "LOD1": {
           "name": "SM_Env_SalTree_LOD1",
-          "triangles": 328,
-          "vertices": 186
+          "triangles": 356,
+          "vertices": 465
         },
         "LOD2": {
           "name": "SM_Env_SalTree_LOD2",
-          "triangles": 182,
-          "vertices": 113
+          "triangles": 190,
+          "vertices": 303
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 656,
-      "vertices_lod0": 350,
+      "triangles_lod0": 636,
+      "vertices_lod0": 605,
       "bounding_box_m": {
         "min": [
-          -4.561,
-          -4.102,
+          -4.817,
+          -5.265,
           -0.08
         ],
         "max": [
-          4.025,
-          3.919,
-          13.448
+          5.25,
+          5.722,
+          14.084
         ]
       },
       "dimensions_m": {
-        "width_x": 8.586,
-        "depth_y": 8.021,
-        "height_z": 13.528
+        "width_x": 10.067,
+        "depth_y": 10.987,
+        "height_z": 14.164
       },
       "bone_count": 0,
       "max_bone_influences": 0,
@@ -876,7 +890,8 @@
       ],
       "textures": [
         "ArtSource/Textures/tex_bark_albedo.png",
-        "ArtSource/Textures/tex_bark_normal.png"
+        "ArtSource/Textures/tex_bark_normal.png",
+        "ArtSource/Textures/tex_foliage_leaf_card.png"
       ],
       "exports": {
         "blend": "ArtSource/Blender/SM_Env_SalTree.blend",
@@ -952,23 +967,23 @@
       "lods": {
         "LOD0": {
           "name": "SM_Env_WaterfallCliff",
-          "triangles": 1324,
-          "vertices": 711
+          "triangles": 1276,
+          "vertices": 849
         },
         "LOD1": {
           "name": "SM_Env_WaterfallCliff_LOD1",
-          "triangles": 727,
-          "vertices": 399
+          "triangles": 700,
+          "vertices": 542
         },
         "LOD2": {
           "name": "SM_Env_WaterfallCliff_LOD2",
-          "triangles": 397,
-          "vertices": 233
+          "triangles": 382,
+          "vertices": 333
         }
       },
       "lod_count": 3,
-      "triangles_lod0": 1324,
-      "vertices_lod0": 711,
+      "triangles_lod0": 1276,
+      "vertices_lod0": 849,
       "bounding_box_m": {
         "min": [
           -14.27,
@@ -978,13 +993,13 @@
         "max": [
           14.476,
           7.338,
-          13.743
+          15.806
         ]
       },
       "dimensions_m": {
         "width_x": 28.746,
         "depth_y": 12.788,
-        "height_z": 13.893
+        "height_z": 15.956
       },
       "bone_count": 0,
       "max_bone_influences": 0,
@@ -999,6 +1014,7 @@
         "UCX_WaterfallCliff_Back"
       ],
       "textures": [
+        "ArtSource/Textures/tex_foliage_leaf_card.png",
         "ArtSource/Textures/tex_stone_dark_albedo.png",
         "ArtSource/Textures/tex_stone_normal.png",
         "ArtSource/Textures/tex_waterfall_albedo.png"
@@ -1023,8 +1039,8 @@
     "tree_instances": 86,
     "river_rock_instances": 34,
     "pathway_waypoints": 14,
-    "total_mesh_objects": 148,
-    "total_scene_triangles_instanced": 197354,
+    "total_mesh_objects": 149,
+    "total_scene_triangles_instanced": 207872,
     "cameras": [
       "CAM_Establishing",
       "CAM_ThirdPerson_Gameplay",
@@ -1037,8 +1053,8 @@
   },
   "summary": {
     "total_assets": 16,
-    "total_textures": 16,
-    "total_lod0_triangles_all_assets": 62220,
+    "total_textures": 21,
+    "total_lod0_triangles_all_assets": 68978,
     "all_uv_mapped": true,
     "all_collision_present": true,
     "all_skeletal_weights_valid": true

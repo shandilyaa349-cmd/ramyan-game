@@ -43,7 +43,7 @@
 
 ---
 
-## 3. Main Quest: `Q_Main_GuardPanchavati` — *Guardians of the Quiet Grove*
+## 3. Main Quest: `Q_PANCHAVATI_MAIN` — *Guardians of the Quiet Grove*
 
 - **Classification:** Inspired by **`[EPIC CANON]`** (living peacefully in Panchavati and protecting the sacred hermitage and sages of Dandaka/Janasthana from hostile trespassers — Valmiki *Aranya Kanda*), with the specific **3-skirmisher boundary patrol** framing structured as **`[ORIGINAL GAMEPLAY ENCOUNTER]`**.
 - **Objective Flow:**
@@ -62,7 +62,7 @@
 
 ---
 
-## 4. Optional Side Quest: `Q_Side_RiverLamps` — *Lamps Along the Godavari*
+## 4. Optional Side Quest: `Q_PANCHAVATI_SHRINE` — *Lamps Along the Godavari*
 
 - **Classification:** **`[ORIGINAL SIDE QUEST]`** — Respectfully echoes ancient river-lamp reverence without claiming to be an episode from Valmiki's text.
 - **Discovery:** Notice unlit clay diyas and a small resting boat/offering stone along the waterfall trail north-west of the hermitage; Lakshmana remarks gently that a quiet river offering brings solace to wandering sages.
@@ -71,7 +71,7 @@
   2. `side_02_pick_lotus`: Gather fresh river lotus (`qst_river_offering_lotus`) along the shallow Godavari bank near the stepped rocks.
   3. `side_03_light_diyas`: Light **3 unlit stone diya lanterns** spaced along the waterfall shrine path (introduces calm exploration + vertical jumping over smooth river stones).
   4. `side_04_offer_prayer`: Offer the lotus at the quiet shrine stone to receive **`eqp_bark_bracer`** (minor stamina recovery charm) and **`lor_godavari_hymn`** (lore scroll).
-- **Duration:** ~5–8 minutes; completely optional and never blocks `Q_Main_GuardPanchavati`.
+- **Duration:** ~5–8 minutes; completely optional and never blocks `Q_PANCHAVATI_MAIN`.
 
 ---
 
@@ -99,6 +99,6 @@ All scroll texts are original reflective summaries tagged clearly as tradition-i
 ## 7. Vertical Slice Exit Criteria (Playable Target)
 
 - Player smoothly traverses spawn → stone gate → hermitage → optional waterfall shrine → eastern clearing → completion altar with zero dead-ends or falling off terrain.
-- Both `Q_Main_GuardPanchavati` and `Q_Side_RiverLamps` complete cleanly and persist across offline save/reload.
+- Both `Q_PANCHAVATI_MAIN` and `Q_PANCHAVATI_SHRINE` complete cleanly and persist across offline save/reload.
 - All 3 locales (`en`, `hi_roman`, `hi_devanagari`) swap live with zero missing keys or placeholder IDs visible.
 - Average session pacing hits **15–25 minutes** during external device playtesting (`NOT TESTED` until engine build exists).

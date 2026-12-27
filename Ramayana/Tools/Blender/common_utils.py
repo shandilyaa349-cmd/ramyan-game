@@ -248,16 +248,19 @@ def _height_to_normal(height: np.ndarray, strength: float = 3.0) -> np.ndarray:
     return np.clip(rgb, 0.0, 1.0).astype(np.float32)
 
 
-def _save_png(rgb: np.ndarray, filepath: str) -> str:
-    """Save an (H, W, 3) float32 array in [0,1] as PNG via Blender's image API."""
+def _save_png(rgb: np.ndarray, filepath: str, preserve_alpha: bool = False) -> str:
+    """Save an (H, W, 3) or (H, W, 4) float32 array in [0,1] as PNG via Blender's image API."""
     h, w, c = rgb.shape
-    alpha = np.ones((h, w, 1), dtype=np.float32)
-    rgba = np.concatenate([np.clip(rgb, 0.0, 1.0), alpha], axis=-1) if c == 3 else np.clip(rgb, 0.0, 1.0)
+    has_alpha = preserve_alpha and c == 4
+    if c == 3:
+        alpha = np.ones((h, w, 1), dtype=np.float32)
+        rgba = np.concatenate([np.clip(rgb, 0.0, 1.0), alpha], axis=-1)
+    else:
+        rgba = np.clip(rgb, 0.0, 1.0)
     img_name = os.path.basename(filepath)
     if img_name in bpy.data.images:
         bpy.data.images.remove(bpy.data.images[img_name])
-    img = bpy.data.images.new(name=img_name, width=w, height=h, alpha=False)
-    # Blender expects flat bottom-to-top RGBA floats
+    img = bpy.data.images.new(name=img_name, width=w, height=h, alpha=has_alpha)
     img.pixels.foreach_set(rgba.ravel())
     img.filepath_raw = filepath
     img.file_format = "PNG"
@@ -277,36 +280,39 @@ def generate_all_textures(tex_dir: str) -> Dict[str, str]:
     os.makedirs(tex_dir, exist_ok=True)
     generated: Dict[str, str] = {}
 
-    # 1. Bark albedo + normal (1024 / 512)
+    # 1. Bark albedo + normal (1024)
     s_hi, s_lo = 1024, 512
     yy, xx = np.mgrid[0:s_hi, 0:s_hi].astype(np.float32) / s_hi
-    ridge = 0.5 + 0.5 * np.sin((xx * 22.0 + _tileable_fbm(s_hi, 4, 4, 11) * 1.4) * 2.0 * math.pi)
-    detail = _tileable_fbm(s_hi, 8, 4, 12)
-    bark_h = np.clip(ridge * 0.65 + detail * 0.35, 0.0, 1.0)
-    bark_rgb = _mix_colors(bark_h, (0.12, 0.08, 0.05), (0.31, 0.22, 0.14))
-    moss_mask = np.clip((_tileable_fbm(s_hi, 5, 3, 13) - 0.62) * 3.0, 0.0, 1.0)
-    bark_rgb = bark_rgb * (1.0 - moss_mask[..., None] * 0.55) + np.array([0.16, 0.24, 0.10], dtype=np.float32) * (moss_mask[..., None] * 0.55)
+    ridge = 0.5 + 0.5 * np.sin((xx * 24.0 + _tileable_fbm(s_hi, 4, 4, 11) * 1.45) * 2.0 * math.pi)
+    detail = _tileable_fbm(s_hi, 10, 4, 12)
+    bark_h = np.clip(ridge * 0.62 + detail * 0.38, 0.0, 1.0)
+    bark_rgb = _mix_colors(bark_h, (0.11, 0.07, 0.04), (0.31, 0.21, 0.13))
+    moss_mask = np.clip((_tileable_fbm(s_hi, 5, 3, 13) - 0.60) * 3.0, 0.0, 1.0)
+    bark_rgb = bark_rgb * (1.0 - moss_mask[..., None] * 0.58) + np.array([0.14, 0.23, 0.09], dtype=np.float32) * (moss_mask[..., None] * 0.58)
     generated["bark_albedo"] = _save_png(bark_rgb, os.path.join(tex_dir, "tex_bark_albedo.png"))
-    bark_h_lo = bark_h[::2, ::2]
-    generated["bark_normal"] = _save_png(_height_to_normal(bark_h_lo, 4.5), os.path.join(tex_dir, "tex_bark_normal.png"))
+    generated["bark_normal"] = _save_png(_height_to_normal(bark_h, 4.8), os.path.join(tex_dir, "tex_bark_normal.png"))
 
-    # 2. Sandstone ochre albedo + normal (1024 / 512) — organic weathered grain, subtle strata
+    # 2. Sandstone ochre albedo + normal (1024) — carved relief grain, weathered lichen
     stone_n1 = _tileable_fbm(s_hi, 5, 5, 21)
-    stone_n2 = _tileable_fbm(s_hi, 12, 4, 23)
+    stone_n2 = _tileable_fbm(s_hi, 14, 4, 23)
     stone_strata = 0.5 + 0.5 * np.sin((yy * 3.0 + stone_n1 * 1.15) * 2.0 * math.pi)
-    stone_h = np.clip(stone_n1 * 0.58 + stone_n2 * 0.30 + stone_strata * 0.12, 0.0, 1.0)
-    stone_rgb = _mix_colors(stone_h, (0.38, 0.29, 0.20), (0.63, 0.51, 0.36))
-    lichen = np.clip((_tileable_fbm(s_hi, 9, 3, 22) - 0.65) * 2.8, 0.0, 1.0)
-    stone_rgb = stone_rgb * (1.0 - lichen[..., None] * 0.32) + np.array([0.26, 0.30, 0.19], dtype=np.float32) * (lichen[..., None] * 0.32)
+    stone_h = np.clip(stone_n1 * 0.56 + stone_n2 * 0.32 + stone_strata * 0.12, 0.0, 1.0)
+    # Subtle ashlar carved chisel grid lines
+    chisel = np.minimum(np.abs(np.mod(yy * 4.0, 1.0) - 0.5), 0.5)
+    chisel_line = np.clip((0.025 - (0.5 - chisel)) * 35.0, 0.0, 1.0)
+    stone_h = np.clip(stone_h - chisel_line * 0.14, 0.0, 1.0)
+    stone_rgb = _mix_colors(stone_h, (0.37, 0.27, 0.18), (0.66, 0.53, 0.37))
+    lichen = np.clip((_tileable_fbm(s_hi, 9, 3, 22) - 0.64) * 2.9, 0.0, 1.0)
+    stone_rgb = stone_rgb * (1.0 - lichen[..., None] * 0.34) + np.array([0.24, 0.29, 0.17], dtype=np.float32) * (lichen[..., None] * 0.34)
     generated["stone_albedo"] = _save_png(stone_rgb, os.path.join(tex_dir, "tex_stone_albedo.png"))
-    generated["stone_normal"] = _save_png(_height_to_normal(stone_h[::2, ::2], 3.2), os.path.join(tex_dir, "tex_stone_normal.png"))
+    generated["stone_normal"] = _save_png(_height_to_normal(stone_h, 3.8), os.path.join(tex_dir, "tex_stone_normal.png"))
 
     # 2b. Weathered dark granite / river stone albedo (512)
     dark_n = _tileable_fbm(s_lo, 6, 5, 27)
     dark_m = _tileable_fbm(s_lo, 10, 3, 28)
-    dark_rgb = _mix_colors(dark_n * 0.7 + dark_m * 0.3, (0.19, 0.17, 0.14), (0.36, 0.32, 0.26))
-    dmoss = np.clip((_tileable_fbm(s_lo, 7, 3, 29) - 0.62) * 2.8, 0.0, 1.0)
-    dark_rgb = dark_rgb * (1.0 - dmoss[..., None] * 0.48) + np.array([0.16, 0.25, 0.11], dtype=np.float32) * (dmoss[..., None] * 0.48)
+    dark_rgb = _mix_colors(dark_n * 0.7 + dark_m * 0.3, (0.18, 0.16, 0.13), (0.36, 0.31, 0.25))
+    dmoss = np.clip((_tileable_fbm(s_lo, 7, 3, 29) - 0.60) * 3.0, 0.0, 1.0)
+    dark_rgb = dark_rgb * (1.0 - dmoss[..., None] * 0.52) + np.array([0.15, 0.24, 0.10], dtype=np.float32) * (dmoss[..., None] * 0.52)
     generated["stone_dark_albedo"] = _save_png(dark_rgb, os.path.join(tex_dir, "tex_stone_dark_albedo.png"))
 
     # 2c. Hand-thrown terracotta clay albedo (512)
@@ -315,49 +321,61 @@ def generate_all_textures(tex_dir: str) -> Dict[str, str]:
     generated["terracotta_albedo"] = _save_png(tc_rgb, os.path.join(tex_dir, "tex_terracotta_albedo.png"))
 
     # 3. Palm thatch albedo (1024)
-    straw = 0.5 + 0.5 * np.sin((xx * 68.0 + _tileable_fbm(s_hi, 6, 3, 31) * 0.8) * 2.0 * math.pi)
+    straw = 0.5 + 0.5 * np.sin((xx * 72.0 + _tileable_fbm(s_hi, 6, 3, 31) * 0.85) * 2.0 * math.pi)
     tiers = np.mod(yy * 7.0, 1.0)
-    tier_shadow = np.clip(tiers * 3.5, 0.42, 1.0)
-    thatch_t = np.clip(straw * 0.5 + _tileable_fbm(s_hi, 8, 3, 32) * 0.5, 0.0, 1.0)
-    thatch_rgb = _mix_colors(thatch_t, (0.28, 0.20, 0.10), (0.62, 0.47, 0.25)) * tier_shadow[..., None]
+    tier_shadow = np.clip(tiers * 3.5, 0.40, 1.0)
+    thatch_t = np.clip(straw * 0.52 + _tileable_fbm(s_hi, 8, 3, 32) * 0.48, 0.0, 1.0)
+    thatch_rgb = _mix_colors(thatch_t, (0.27, 0.19, 0.09), (0.64, 0.49, 0.25)) * tier_shadow[..., None]
     generated["thatch_albedo"] = _save_png(thatch_rgb, os.path.join(tex_dir, "tex_thatch_albedo.png"))
 
-    # 4. Mud / terracotta plaster wall albedo (512)
-    mud_n = _tileable_fbm(s_lo, 6, 4, 41)
-    mud_rgb = _mix_colors(mud_n, (0.48, 0.34, 0.22), (0.69, 0.55, 0.38))
+    # 4. Mud / terracotta plaster wall albedo (1024)
+    mud_n = _tileable_fbm(s_hi, 6, 5, 41)
+    mud_n2 = _tileable_fbm(s_hi, 18, 3, 42)
+    mud_rgb = _mix_colors(mud_n * 0.72 + mud_n2 * 0.28, (0.48, 0.34, 0.21), (0.71, 0.56, 0.38))
     generated["mud_plaster_albedo"] = _save_png(mud_rgb, os.path.join(tex_dir, "tex_mud_plaster_albedo.png"))
 
-    # 5. Teak wood plank albedo (512)
-    yw, xw = np.mgrid[0:s_lo, 0:s_lo].astype(np.float32) / s_lo
-    grain = 0.5 + 0.5 * np.sin((xw * 18.0 + _tileable_fbm(s_lo, 4, 4, 51) * 1.2) * 2.0 * math.pi)
-    wood_rgb = _mix_colors(grain * 0.65 + _tileable_fbm(s_lo, 8, 3, 52) * 0.35, (0.14, 0.08, 0.04), (0.34, 0.20, 0.11))
+    # 5. Teak wood plank albedo (1024)
+    grain = 0.5 + 0.5 * np.sin((xx * 20.0 + _tileable_fbm(s_hi, 4, 4, 51) * 1.25) * 2.0 * math.pi)
+    wood_rgb = _mix_colors(grain * 0.65 + _tileable_fbm(s_hi, 8, 3, 52) * 0.35, (0.14, 0.08, 0.04), (0.35, 0.20, 0.10))
     generated["wood_albedo"] = _save_png(wood_rgb, os.path.join(tex_dir, "tex_wood_plank_albedo.png"))
 
-    # 6. Saffron cotton/silk fabric weave (512)
-    weave = 0.5 + 0.25 * np.sin(xw * 120.0 * 2.0 * math.pi) + 0.25 * np.sin(yw * 120.0 * 2.0 * math.pi)
-    saff_t = np.clip(weave * 0.35 + _tileable_fbm(s_lo, 6, 3, 61) * 0.65, 0.0, 1.0)
-    saff_rgb = _mix_colors(saff_t, (0.72, 0.29, 0.06), (0.93, 0.52, 0.14))
+    # 6. Saffron silk/cotton weave WITH vertical pleat shade & golden zari lotus hem border (1024)
+    yw, xw = np.mgrid[0:s_lo, 0:s_lo].astype(np.float32) / s_lo
+    weave_hi = 0.5 + 0.25 * np.sin(xx * 180.0 * 2.0 * math.pi) + 0.25 * np.sin(yy * 180.0 * 2.0 * math.pi)
+    pleat_hi = 0.85 + 0.15 * np.sin(xx * 14.0 * 2.0 * math.pi)
+    saff_t = np.clip(weave_hi * 0.28 + _tileable_fbm(s_hi, 6, 3, 61) * 0.72, 0.0, 1.0)
+    saff_rgb = _mix_colors(saff_t, (0.72, 0.26, 0.05), (0.95, 0.50, 0.11)) * pleat_hi[..., None]
+    # Ornate golden zari woven border near bottom hem (yy < 0.16)
+    zari_band = ((yy > 0.03) & (yy < 0.14)).astype(np.float32)
+    zari_edge = (((yy > 0.02) & (yy < 0.04)) | ((yy > 0.125) & (yy < 0.145))).astype(np.float32)
+    diamond = (np.abs(np.mod(xx * 24.0, 1.0) - 0.5) + np.abs(np.mod((yy - 0.03) * 18.0, 1.0) - 0.5) < 0.36).astype(np.float32)
+    crimson_band = ((yy > 0.035) & (yy < 0.13)).astype(np.float32)
+    saff_rgb = saff_rgb * (1.0 - crimson_band[..., None] * 0.72) + np.array([0.48, 0.08, 0.06], dtype=np.float32) * (crimson_band[..., None] * 0.72)
+    gold_mask = np.clip(zari_edge + zari_band * diamond * 0.92, 0.0, 1.0)
+    saff_rgb = saff_rgb * (1.0 - gold_mask[..., None]) + np.array([0.89, 0.69, 0.24], dtype=np.float32) * gold_mask[..., None]
     generated["fabric_saffron_albedo"] = _save_png(saff_rgb, os.path.join(tex_dir, "tex_fabric_saffron_albedo.png"))
 
-    # 7. Ochre-cream cotton fabric weave (512)
-    ochre_t = np.clip(weave * 0.35 + _tileable_fbm(s_lo, 6, 3, 62) * 0.65, 0.0, 1.0)
-    ochre_rgb = _mix_colors(ochre_t, (0.62, 0.44, 0.22), (0.86, 0.72, 0.47))
+    # 7. Ochre-cream cotton fabric weave WITH forest-green & golden zari border (1024)
+    ochre_t = np.clip(weave_hi * 0.28 + _tileable_fbm(s_hi, 6, 3, 62) * 0.72, 0.0, 1.0)
+    ochre_rgb = _mix_colors(ochre_t, (0.64, 0.46, 0.24), (0.88, 0.75, 0.50)) * pleat_hi[..., None]
+    ochre_rgb = ochre_rgb * (1.0 - crimson_band[..., None] * 0.75) + np.array([0.11, 0.32, 0.17], dtype=np.float32) * (crimson_band[..., None] * 0.75)
+    ochre_rgb = ochre_rgb * (1.0 - gold_mask[..., None]) + np.array([0.86, 0.66, 0.22], dtype=np.float32) * gold_mask[..., None]
     generated["fabric_ochre_albedo"] = _save_png(ochre_rgb, os.path.join(tex_dir, "tex_fabric_ochre_albedo.png"))
 
     # 8. Enemy charcoal-crimson woven cloth (512)
+    weave = 0.5 + 0.25 * np.sin(xw * 120.0 * 2.0 * math.pi) + 0.25 * np.sin(yw * 120.0 * 2.0 * math.pi)
     enemy_t = np.clip(weave * 0.3 + _tileable_fbm(s_lo, 7, 3, 63) * 0.7, 0.0, 1.0)
-    enemy_rgb = _mix_colors(enemy_t, (0.14, 0.07, 0.07), (0.42, 0.12, 0.10))
+    enemy_rgb = _mix_colors(enemy_t, (0.13, 0.06, 0.06), (0.44, 0.11, 0.09))
     generated["fabric_enemy_albedo"] = _save_png(enemy_rgb, os.path.join(tex_dir, "tex_fabric_enemy_albedo.png"))
 
-    # 9. Forest moss ground albedo (1024)
+    # 9. Forest moss ground albedo (1024) — lush moss, dark soil patches, fallen golden leaves
     g1 = _tileable_fbm(s_hi, 6, 5, 71)
     g2 = _tileable_fbm(s_hi, 12, 4, 72)
-    ground_rgb = _mix_colors(g1, (0.13, 0.19, 0.08), (0.28, 0.33, 0.14))
-    soil_mask = np.clip((g2 - 0.56) * 2.5, 0.0, 1.0)
-    ground_rgb = ground_rgb * (1.0 - soil_mask[..., None] * 0.65) + np.array([0.27, 0.20, 0.12], dtype=np.float32) * (soil_mask[..., None] * 0.65)
-    # Scattered warm fallen leaf specks
-    leaf_mask = np.clip((_tileable_fbm(s_hi, 24, 2, 73) - 0.78) * 5.0, 0.0, 1.0)
-    ground_rgb = ground_rgb * (1.0 - leaf_mask[..., None] * 0.5) + np.array([0.48, 0.30, 0.12], dtype=np.float32) * (leaf_mask[..., None] * 0.5)
+    ground_rgb = _mix_colors(g1, (0.11, 0.18, 0.07), (0.28, 0.34, 0.12))
+    soil_mask = np.clip((g2 - 0.55) * 2.6, 0.0, 1.0)
+    ground_rgb = ground_rgb * (1.0 - soil_mask[..., None] * 0.65) + np.array([0.26, 0.18, 0.10], dtype=np.float32) * (soil_mask[..., None] * 0.65)
+    leaf_mask = np.clip((_tileable_fbm(s_hi, 26, 2, 73) - 0.76) * 5.2, 0.0, 1.0)
+    ground_rgb = ground_rgb * (1.0 - leaf_mask[..., None] * 0.58) + np.array([0.52, 0.31, 0.10], dtype=np.float32) * (leaf_mask[..., None] * 0.58)
     generated["forest_ground_albedo"] = _save_png(ground_rgb, os.path.join(tex_dir, "tex_forest_ground_albedo.png"))
 
     # 10. River jade water albedo + normal (512)
@@ -368,12 +386,164 @@ def generate_all_textures(tex_dir: str) -> Dict[str, str]:
     generated["water_albedo"] = _save_png(water_rgb, os.path.join(tex_dir, "tex_water_albedo.png"))
     generated["water_normal"] = _save_png(_height_to_normal(wh, 1.4), os.path.join(tex_dir, "tex_water_normal.png"))
 
-    # 11. Waterfall vertical jade-and-foam streaks (512) — avoids pure #FFFFFF clipping!
+    # 11. Waterfall vertical jade-and-foam streaks (512)
     wf_n = _tileable_fbm(s_lo, 6, 4, 91)
     wf_streak = 0.5 + 0.5 * np.sin((xw * 22.0 + wf_n * 1.35) * 2.0 * math.pi)
     wf_t = np.clip(wf_streak * 0.58 + wf_n * 0.42, 0.0, 1.0)
     wf_rgb = _mix_colors(wf_t, (0.20, 0.46, 0.46), (0.72, 0.84, 0.84))
     generated["waterfall_albedo"] = _save_png(wf_rgb, os.path.join(tex_dir, "tex_waterfall_albedo.png"))
+
+    # 12. Marigold garland festive texture (512)
+    mg_puff = 0.5 + 0.5 * np.sin(xw * 18.0 * 2.0 * math.pi) * np.sin(yw * 18.0 * 2.0 * math.pi)
+    mg_t = np.clip(mg_puff * 0.65 + _tileable_fbm(s_lo, 8, 3, 95) * 0.35, 0.0, 1.0)
+    mg_rgb = _mix_colors(mg_t, (0.82, 0.30, 0.03), (0.98, 0.68, 0.08))
+    generated["marigold_albedo"] = _save_png(mg_rgb, os.path.join(tex_dir, "tex_marigold_albedo.png"))
+
+    # 13. Painted expressive stylized-realistic character face textures (1024 / 512)
+    def paint_face(size: int, base_col, blush_col, eye_col, has_tilak: bool, tilak_style: str = "rama", fierce: bool = False) -> np.ndarray:
+        fy, fx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+        skin_n = _tileable_fbm(size, 6, 3, 121 if not fierce else 129)
+        img = np.ones((size, size, 3), dtype=np.float32) * np.array(base_col, dtype=np.float32)[None, None, :]
+        img *= (0.94 + 0.12 * skin_n)[..., None]
+
+        # Subtle sculpted forehead & nose-bridge highlight + jaw/cheek contour
+        for cx, cy, sx, sy, strength, col in (
+            (0.50, 0.72, 0.22, 0.14, 0.14, (1.0, 0.96, 0.90)),  # forehead warmth
+            (0.50, 0.44, 0.05, 0.16, 0.16, (1.0, 0.96, 0.90)),  # nose bridge highlight
+            (0.32, 0.38, 0.12, 0.09, 0.22, blush_col),           # left cheek warmth
+            (0.68, 0.38, 0.12, 0.09, 0.22, blush_col),           # right cheek warmth
+            (0.50, 0.14, 0.34, 0.12, 0.20, (0.08, 0.05, 0.05)),  # chin/jaw shadow
+        ):
+            g = np.exp(-(((fx - cx) / sx) ** 2 + ((fy - cy) / sy) ** 2)) * strength
+            if col[0] > 0.9:
+                img = img * (1.0 - g[..., None]) + np.clip(img * 1.25, 0.0, 1.0) * g[..., None]
+            else:
+                img = img * (1.0 - g[..., None]) + np.array(col, dtype=np.float32)[None, None, :] * g[..., None]
+
+        # Soft eye socket shade + expressive lotus-shaped eyes + irises + catchlights + arched brows
+        for sgn in (-1.0, 1.0):
+            ex = 0.50 + sgn * 0.165
+            ey = 0.535
+            # Socket shadow
+            sock = np.exp(-(((fx - ex) / 0.10) ** 2 + ((fy - ey) / 0.058) ** 2)) * (0.28 if fierce else 0.14)
+            img = img * (1.0 - sock[..., None]) + np.array([0.08, 0.06, 0.06], dtype=np.float32) * sock[..., None]
+            # Sclera almond shape
+            dx = (fx - ex) / 0.082
+            dy = (fy - ey) / (0.032 * np.maximum(0.1, 1.0 - 0.55 * dx * dx))
+            sclera = np.clip((1.0 - (dx * dx + dy * dy)) * 6.0, 0.0, 1.0)
+            sclera_col = (0.90, 0.80, 0.72) if fierce else (0.93, 0.90, 0.87)
+            img = img * (1.0 - sclera[..., None]) + np.array(sclera_col, dtype=np.float32) * sclera[..., None]
+            # Iris + pupil
+            ir_d = np.sqrt(((fx - ex) / 0.035) ** 2 + ((fy - ey) / 0.032) ** 2)
+            iris = np.clip((1.0 - ir_d) * 7.0, 0.0, 1.0)
+            img = img * (1.0 - iris[..., None]) + np.array(eye_col, dtype=np.float32) * iris[..., None]
+            pup_d = np.sqrt(((fx - ex) / 0.017) ** 2 + ((fy - ey) / 0.016) ** 2)
+            pupil = np.clip((1.0 - pup_d) * 9.0, 0.0, 1.0)
+            img = img * (1.0 - pupil[..., None]) + np.array([0.03, 0.03, 0.04], dtype=np.float32) * pupil[..., None]
+            # Specular eye catchlight
+            glint = np.clip((1.0 - np.sqrt(((fx - (ex + 0.011)) / 0.008) ** 2 + ((fy - (ey + 0.010)) / 0.008) ** 2)) * 8.0, 0.0, 1.0)
+            img = np.clip(img + glint[..., None] * 0.85, 0.0, 1.0)
+            # Upper lash liner
+            lash_y = ey + 0.029 * np.maximum(0.0, 1.0 - 0.55 * dx * dx)
+            lash = np.clip((1.0 - np.abs(fy - lash_y) / 0.010) * 3.0, 0.0, 1.0) * (np.abs(dx) < 1.12).astype(np.float32)
+            img = img * (1.0 - lash[..., None] * 0.9) + np.array([0.04, 0.03, 0.03], dtype=np.float32) * (lash[..., None] * 0.9)
+            # Graceful arched eyebrows (fierce angled down toward center for Rakshasa)
+            if fierce:
+                brow_y = 0.618 + 0.030 * ((fx - ex) * sgn * 8.0)
+            else:
+                brow_y = 0.630 - 0.018 * ((fx - ex) / 0.095) ** 2
+            brow = np.clip((1.0 - np.abs(fy - brow_y) / 0.013) * 3.0, 0.0, 1.0) * (np.abs(fx - ex) < 0.098).astype(np.float32)
+            img = img * (1.0 - brow[..., None] * 0.88) + np.array([0.05, 0.04, 0.04], dtype=np.float32) * (brow[..., None] * 0.88)
+
+        # Serene lips (warm muted terracotta-rose)
+        lx = (fx - 0.50) / 0.088
+        ly = (fy - 0.285) / 0.026
+        lip = np.clip((1.0 - (lx * lx + ly * ly)) * 4.5, 0.0, 1.0)
+        lip_col = (0.34, 0.16, 0.15) if fierce else (0.58, 0.28, 0.26)
+        img = img * (1.0 - lip[..., None] * 0.72) + np.array(lip_col, dtype=np.float32) * (lip[..., None] * 0.72)
+        mouth_line = np.clip((1.0 - np.abs(fy - 0.285) / 0.005) * 2.5, 0.0, 1.0) * (np.abs(lx) < 0.88).astype(np.float32)
+        img = img * (1.0 - mouth_line[..., None] * 0.65) + np.array([0.14, 0.06, 0.06], dtype=np.float32) * (mouth_line[..., None] * 0.65)
+
+        # Nostril soft shadow accents
+        for sgn in (-1.0, 1.0):
+            ns = np.exp(-(((fx - (0.50 + sgn * 0.028)) / 0.016) ** 2 + ((fy - 0.378) / 0.012) ** 2)) * 0.32
+            img = img * (1.0 - ns[..., None]) + np.array([0.08, 0.05, 0.05], dtype=np.float32) * ns[..., None]
+
+        # Traditional respectful Vaishnava Urdhva Pundra tilak on Rama & Lakshmana!
+        if has_tilak:
+            ty_mask = ((fy > 0.65) & (fy < 0.82)).astype(np.float32)
+            tx = np.abs(fx - 0.50)
+            u_shape = np.clip((1.0 - np.abs(tx - 0.026 * ((fy - 0.64) / 0.18 + 0.35)) / 0.009) * 3.0, 0.0, 1.0) * ty_mask
+            u_base = np.clip((1.0 - np.sqrt(((fx - 0.50) / 0.022) ** 2 + ((fy - 0.665) / 0.015) ** 2)) * 4.0, 0.0, 1.0)
+            sandal = np.clip(u_shape + u_base, 0.0, 1.0)
+            img = img * (1.0 - sandal[..., None] * 0.92) + np.array([0.92, 0.85, 0.68], dtype=np.float32) * (sandal[..., None] * 0.92)
+            center_streak = np.clip((1.0 - tx / 0.008) * 3.0, 0.0, 1.0) * ((fy > 0.675) & (fy < 0.805)).astype(np.float32)
+            img = img * (1.0 - center_streak[..., None] * 0.92) + np.array([0.78, 0.15, 0.09], dtype=np.float32) * (center_streak[..., None] * 0.92)
+        elif fierce:
+            # Subtle traditional Rakshasa war-mark ash/ochre brow stroke
+            mark = np.clip((1.0 - np.abs(fx - 0.50) / 0.016) * 2.5, 0.0, 1.0) * ((fy > 0.64) & (fy < 0.78)).astype(np.float32)
+            img = img * (1.0 - mark[..., None] * 0.78) + np.array([0.66, 0.18, 0.10], dtype=np.float32) * (mark[..., None] * 0.78)
+        return np.clip(img, 0.0, 1.0)
+
+    generated["face_rama_albedo"] = _save_png(
+        paint_face(s_hi, (0.42, 0.53, 0.67), (0.48, 0.42, 0.56), (0.14, 0.10, 0.08), has_tilak=True, fierce=False),
+        os.path.join(tex_dir, "tex_face_rama_albedo.png"),
+    )
+    generated["face_lakshmana_albedo"] = _save_png(
+        paint_face(s_hi, (0.80, 0.61, 0.45), (0.82, 0.47, 0.34), (0.18, 0.12, 0.08), has_tilak=True, fierce=False),
+        os.path.join(tex_dir, "tex_face_lakshmana_albedo.png"),
+    )
+    generated["face_enemy_albedo"] = _save_png(
+        paint_face(s_lo, (0.40, 0.34, 0.30), (0.44, 0.26, 0.22), (0.76, 0.44, 0.12), has_tilak=False, fierce=True),
+        os.path.join(tex_dir, "tex_face_enemy_albedo.png"),
+    )
+
+    # 14. RGBA Botanical Foliage Leaf-Cluster Card (1024x1024, crisp alpha cutout for Banyan/Sal/Ferns!)
+    rng_leaf = np.random.default_rng(777)
+    ly, lx = np.mgrid[0:s_hi, 0:s_hi].astype(np.float32) / s_hi
+    leaf_rgb = np.zeros((s_hi, s_hi, 3), dtype=np.float32)
+    leaf_a = np.zeros((s_hi, s_hi), dtype=np.float32)
+
+    # Central slender dark woody twig
+    twig_d = np.abs(lx - (0.50 + 0.03 * np.sin(ly * math.pi * 1.6)))
+    twig_mask = ((twig_d < 0.011 * (1.15 - ly * 0.6)) & (ly > 0.04) & (ly < 0.88)).astype(np.float32)
+    leaf_rgb = np.where(twig_mask[..., None] > 0.5, np.array([0.20, 0.13, 0.07], dtype=np.float32), leaf_rgb)
+    leaf_a = np.maximum(leaf_a, twig_mask)
+
+    # 44 overlapping pointed Banyan/Sal leaves radiating organically in a lush spray
+    for idx in range(44):
+        ang = rng_leaf.uniform(-math.pi, math.pi)
+        dist = rng_leaf.uniform(0.05, 0.33)
+        cx = 0.50 + math.cos(ang) * dist
+        cy = 0.48 + math.sin(ang) * dist * 1.05
+        rot = math.atan2(cy - 0.30, cx - 0.50) + rng_leaf.uniform(-0.45, 0.45)
+        length = rng_leaf.uniform(0.11, 0.19)
+        width = length * rng_leaf.uniform(0.36, 0.48)
+        ca, sa = math.cos(rot), math.sin(rot)
+        dx = lx - cx
+        dy = ly - cy
+        u = dx * ca + dy * sa       # along leaf axis
+        v = -dx * sa + dy * ca      # across leaf width
+        un = u / length
+        # Tapered pointed oval leaf profile
+        prof = width * np.maximum(0.0, 1.0 - un * un) * (1.0 - 0.25 * np.maximum(0.0, un))
+        in_leaf = ((np.abs(u) < length) & (np.abs(v) < prof)).astype(np.float32)
+        if not np.any(in_leaf > 0.5):
+            continue
+        # Warm olive / deep moss / sunlit golden-tip shading
+        hue_mix = rng_leaf.uniform(0.0, 1.0)
+        c_base = np.array([0.11, 0.22, 0.07], dtype=np.float32) * (1.0 - hue_mix) + np.array([0.21, 0.34, 0.09], dtype=np.float32) * hue_mix
+        c_tip = np.array([0.31, 0.45, 0.12], dtype=np.float32)
+        tip_t = np.clip((un + 1.0) * 0.5, 0.0, 1.0)
+        vein = np.exp(-((v / 0.005) ** 2)) * 0.14
+        col = c_base[None, None, :] * (1.0 - tip_t[..., None] * 0.55) + c_tip[None, None, :] * (tip_t[..., None] * 0.55)
+        col = np.clip(col + vein[..., None], 0.0, 1.0)
+        mask_b = in_leaf > 0.5
+        leaf_rgb[mask_b] = col[mask_b]
+        leaf_a[mask_b] = 1.0
+
+    leaf_rgba = np.concatenate([leaf_rgb, leaf_a[..., None]], axis=-1)
+    generated["foliage_leaf_card"] = _save_png(leaf_rgba, os.path.join(tex_dir, "tex_foliage_leaf_card.png"), preserve_alpha=True)
 
     return generated
 
@@ -405,6 +575,7 @@ def get_or_create_material(
     normal_strength: float = 0.7,
     uv_scale: float = 1.0,
     subsurface: float = 0.0,
+    use_image_alpha: bool = False,
 ) -> bpy.types.Material:
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -428,7 +599,7 @@ def get_or_create_material(
     if emission_color is not None and emission_strength > 0.0:
         set_bsdf_input(bsdf, "Emission", emission_color)
         set_bsdf_input(bsdf, "Emission Strength", emission_strength)
-    if alpha < 0.999:
+    if alpha < 0.999 and not use_image_alpha:
         set_bsdf_input(bsdf, "Alpha", alpha)
         if hasattr(mat, "blend_method"):
             mat.blend_method = "BLEND"
@@ -446,8 +617,18 @@ def get_or_create_material(
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.location = (-340, 180)
         tex.image = _load_image_cached(albedo_path, is_data=False)
+        if use_image_alpha:
+            tex.extension = "CLIP"
         nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        if use_image_alpha:
+            nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+            if hasattr(mat, "blend_method"):
+                mat.blend_method = "CLIP"
+            if hasattr(mat, "alpha_threshold"):
+                mat.alpha_threshold = 0.35
+            if hasattr(mat, "use_backface_culling"):
+                mat.use_backface_culling = False
 
     if normal_path and os.path.exists(normal_path):
         ntex = nt.nodes.new("ShaderNodeTexImage")
@@ -535,30 +716,30 @@ def build_material_library(textures: Dict[str, str]) -> Dict[str, bpy.types.Mate
         ),
         # Character palettes
         "skin_rama": get_or_create_material(
-            "MAT_Skin_Rama", base_color=(0.33, 0.42, 0.54, 1.0), roughness=0.52, subsurface=0.15,
+            "MAT_Skin_Rama", base_color=(0.148, 0.242, 0.406, 1.0), roughness=0.50, subsurface=0.08,
         ),
         "skin_lakshmana": get_or_create_material(
-            "MAT_Skin_Lakshmana", base_color=(0.76, 0.56, 0.40, 1.0), roughness=0.52, subsurface=0.15,
+            "MAT_Skin_Lakshmana", base_color=(0.604, 0.330, 0.171, 1.0), roughness=0.50, subsurface=0.08,
         ),
         "skin_enemy_scout": get_or_create_material(
-            "MAT_Skin_Enemy_Scout", base_color=(0.28, 0.24, 0.22, 1.0), roughness=0.60,
+            "MAT_Skin_Enemy_Scout", base_color=(0.133, 0.095, 0.073, 1.0), roughness=0.58,
         ),
         "skin_enemy_brute": get_or_create_material(
-            "MAT_Skin_Enemy_Brute", base_color=(0.24, 0.20, 0.21, 1.0), roughness=0.58,
+            "MAT_Skin_Enemy_Brute", base_color=(0.114, 0.082, 0.068, 1.0), roughness=0.58,
         ),
         "skin_enemy_archer": get_or_create_material(
-            "MAT_Skin_Enemy_Archer", base_color=(0.30, 0.26, 0.21, 1.0), roughness=0.60,
+            "MAT_Skin_Enemy_Archer", base_color=(0.141, 0.102, 0.076, 1.0), roughness=0.58,
         ),
         "hair_dark": get_or_create_material(
             "MAT_Hair_Dark", base_color=(0.06, 0.05, 0.05, 1.0), roughness=0.46,
         ),
         "fabric_saffron": get_or_create_material(
-            "MAT_Fabric_Saffron", base_color=(0.86, 0.40, 0.09, 1.0), roughness=0.80,
-            albedo_path=textures.get("fabric_saffron_albedo"), uv_scale=2.2,
+            "MAT_Fabric_Saffron", base_color=(0.86, 0.40, 0.09, 1.0), roughness=0.76,
+            albedo_path=textures.get("fabric_saffron_albedo"), uv_scale=1.0,
         ),
         "fabric_ochre": get_or_create_material(
-            "MAT_Fabric_Ochre", base_color=(0.80, 0.64, 0.36, 1.0), roughness=0.82,
-            albedo_path=textures.get("fabric_ochre_albedo"), uv_scale=2.2,
+            "MAT_Fabric_Ochre", base_color=(0.80, 0.64, 0.36, 1.0), roughness=0.78,
+            albedo_path=textures.get("fabric_ochre_albedo"), uv_scale=1.0,
         ),
         "fabric_trim_crimson": get_or_create_material(
             "MAT_Fabric_CrimsonTrim", base_color=(0.56, 0.12, 0.09, 1.0), roughness=0.78,
@@ -572,6 +753,31 @@ def build_material_library(textures: Dict[str, str]) -> Dict[str, bpy.types.Mate
         ),
         "fabric_olive": get_or_create_material(
             "MAT_Fabric_Olive", base_color=(0.22, 0.27, 0.14, 1.0), roughness=0.84,
+        ),
+        "marigold": get_or_create_material(
+            "MAT_Marigold", base_color=(0.96, 0.50, 0.06, 1.0), roughness=0.82,
+            albedo_path=textures.get("marigold_albedo"), uv_scale=2.5,
+        ),
+        "sandal_wood": get_or_create_material(
+            "MAT_SandalWood", base_color=(0.24, 0.13, 0.07, 1.0), roughness=0.76,
+            albedo_path=textures.get("wood_albedo"), uv_scale=2.0,
+        ),
+        "foliage_card": get_or_create_material(
+            "MAT_Foliage_LeafCard", base_color=(0.20, 0.34, 0.10, 1.0), roughness=0.68,
+            albedo_path=textures.get("foliage_leaf_card"), uv_scale=1.0,
+            subsurface=0.22, use_image_alpha=True,
+        ),
+        "face_rama": get_or_create_material(
+            "MAT_Face_Rama", base_color=(0.34, 0.44, 0.56, 1.0), roughness=0.50,
+            albedo_path=textures.get("face_rama_albedo"), uv_scale=1.0, subsurface=0.14,
+        ),
+        "face_lakshmana": get_or_create_material(
+            "MAT_Face_Lakshmana", base_color=(0.76, 0.56, 0.40, 1.0), roughness=0.50,
+            albedo_path=textures.get("face_lakshmana_albedo"), uv_scale=1.0, subsurface=0.14,
+        ),
+        "face_enemy": get_or_create_material(
+            "MAT_Face_Enemy", base_color=(0.30, 0.25, 0.22, 1.0), roughness=0.58,
+            albedo_path=textures.get("face_enemy_albedo"), uv_scale=1.0,
         ),
     }
 

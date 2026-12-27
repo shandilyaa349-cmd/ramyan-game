@@ -1,20 +1,19 @@
 """
-Environment and architecture generators for Ramayana — The Divine Journey.
+Environment and architecture generators (v2 — Round 5 realism upgrade) for Ramayana — The Divine Journey.
 
 Builds:
-- SM_Arch_HermitageHut (raised stone plinth, veranda steps, carved teak posts,
-  woven mud-plaster walls, arched doorway, shuttered windows, multi-tiered palm-thatch
-  hip roof with exposed rafters, porch diyas, veranda clay water pot, UCX collision)
-- SM_Arch_StoneGate (ancient Indian temple-style pathway archway: stepped plinths,
-  square-to-octagonal carved pillars, lotus capitals, corbel brackets, carved lintel
-  with kalasha finial, UCX left/right/lintel walk-through collision)
-- SM_Env_BanyanTree (buttress roots, gnarled trunk, wide limbs, grounded aerial roots,
-  layered organic foliage canopy clusters, UCX trunk collision)
-- SM_Env_SalTree (straight flared trunk, ascending limbs, layered irregular forest canopy,
-  UCX trunk collision)
-- SM_Env_RiverRock (faceted layered river boulder cluster with mossy flat planes, UCX)
-- SM_Env_WaterfallCliff (stratified cliff face with central waterfall chute and translucent
-  foaming cascade sheet, UCX)
+- SM_Arch_HermitageHut (raised stone plinth, veranda steps, carved teak posts, woven mud-plaster
+  walls with waist timber dado rail, arched doorway, shuttered windows, multi-tiered palm-thatch
+  hip roof, festive marigold garland toran across front veranda, porch diyas, clay water pot, UCX)
+- SM_Arch_StoneGate (ancient Indian temple-style pathway archway: widened stepped plinths,
+  carved vertical pillar flutes, lotus capitals, corbel brackets, ornate lintel & lotus arch crest,
+  kalasha finial, seated guardian diyas, walk-through UCX left/right/lintel collision)
+- SM_Env_BanyanTree (buttress roots, gnarled trunk, multi-tiered curved boughs, hanging aerial
+  prop roots, dense angled RGBA foliage leaf-cluster frond cards — zero solid icosphere blobs!)
+- SM_Env_SalTree (flared trunk, ascending multi-bough limbs, layered RGBA leaf-cluster frond cards)
+- SM_Env_RiverRock (smooth organic layered mossy river boulder cluster, UCX)
+- SM_Env_WaterfallCliff (terraced granite boulder cliff with mossy fern-topped ledges & jade-streaked
+  cascade sheet, UCX)
 """
 
 import math
@@ -34,6 +33,7 @@ from common_utils import (
     get_or_create_collection,
     ground_objects_to_z,
     join_meshes,
+    link_exclusively,
     set_smooth_shading,
 )
 from generate_props import _mesh_from_bmesh, _sweep_tube, build_clay_pot, build_diya
@@ -61,26 +61,77 @@ def _cylinder(
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments, radius1=r1, radius2=r2, depth=depth, matrix=mat)
 
 
-def _add_foliage_cluster(
+def _add_curved_leaf_card(
     bm: bmesh.types.BMesh,
+    uv_layer,
     center: Vector,
-    radius_xy: float,
-    radius_z: float,
-    seed: int = 1,
-    subdivisions: int = 2,
+    size: float,
+    rot_euler: Euler,
+    arch: float = 0.14,
 ) -> None:
-    """Create a bumpy organic layered foliage canopy cluster (never a plain smooth sphere)."""
+    """Add a gently arched 2x2 subdivided RGBA foliage frond card with exact [0..1]x[0..1] UVs."""
+    rot_m = rot_euler.to_matrix().to_4x4()
+    half = size * 0.5
+    grid_v = []
+    for r in range(3):
+        v_uv = r / 2.0
+        y_l = (v_uv - 0.5) * size
+        # Gentle natural leaf-spray arch drooping slightly at outer tips
+        z_arch = arch * size * (1.0 - (2.0 * v_uv - 1.0) ** 2)
+        row = []
+        for c in range(3):
+            u_uv = c / 2.0
+            x_l = (u_uv - 0.5) * size
+            z_cup = -0.06 * size * ((2.0 * u_uv - 1.0) ** 2)
+            wp = center + (rot_m @ Vector((x_l, y_l, z_arch + z_cup)))
+            row.append((bm.verts.new(wp), u_uv, v_uv))
+        grid_v.append(row)
+
+    for r in range(2):
+        for c in range(2):
+            v00, u00, t00 = grid_v[r][c]
+            v10, u10, t10 = grid_v[r][c + 1]
+            v11, u11, t11 = grid_v[r + 1][c + 1]
+            v01, u01, t01 = grid_v[r + 1][c]
+            f = bm.faces.new((v00, v10, v11, v01))
+            for lp, (uu, vv) in zip(f.loops, ((u00, t00), (u10, t10), (u11, t11), (u01, t01))):
+                lp[uv_layer].uv = (uu, vv)
+
+
+def _build_leaf_card_canopy(
+    name: str,
+    clusters: List[Tuple[Vector, float, int]],
+    col: bpy.types.Collection,
+    mat: bpy.types.Material,
+    seed: int = 1,
+) -> bpy.types.Object:
+    """Build lush organic foliage canopy out of crossed/layered RGBA leaf-cluster frond cards."""
     rng = random.Random(seed)
-    res = bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1.0)
-    verts = res["verts"]
-    for v in verts:
-        n = v.co.normalized()
-        jitter = 0.80 + 0.36 * math.sin(n.x * 5.2 + seed) * math.cos(n.y * 4.7 - seed) + rng.uniform(-0.10, 0.12)
-        v.co.x = center.x + n.x * radius_xy * jitter
-        v.co.y = center.y + n.y * radius_xy * jitter
-        # Flatten bottom slightly so clusters layer naturally like sunlit tree crowns
-        z_scale = radius_z * (0.68 if n.z < 0 else 1.05)
-        v.co.z = center.z + n.z * z_scale * jitter
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.verify()
+
+    for idx, (ctr, radius, card_count) in enumerate(clusters):
+        for c_i in range(card_count):
+            ang = rng.uniform(0.0, 2.0 * math.pi)
+            dist = rng.uniform(0.0, radius * 0.62)
+            z_off = rng.uniform(-radius * 0.28, radius * 0.42)
+            pos = ctr + Vector((math.cos(ang) * dist, math.sin(ang) * dist, z_off))
+            size = radius * rng.uniform(0.88, 1.32)
+            # Mix broad horizontal sunlit umbrella cards with pitched crossed volume cards
+            pitch = rng.uniform(math.radians(24), math.radians(78)) if (c_i % 3 != 0) else rng.uniform(math.radians(-18), math.radians(22))
+            roll = rng.uniform(math.radians(-26), math.radians(26))
+            yaw = ang + rng.uniform(-0.8, 0.8)
+            _add_curved_leaf_card(bm, uv_layer, pos, size, Euler((pitch, roll, yaw)), arch=0.18)
+
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    link_exclusively(obj, col)
+    assign_material(obj, mat)
+    set_smooth_shading(obj, True, auto_smooth=False)
+    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -88,92 +139,96 @@ def _add_foliage_cluster(
 # ---------------------------------------------------------------------------
 
 def build_hermitage_hut(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None):
-    """Build traditional Panchavati hermitage facing -Y (front veranda & steps on -Y)."""
+    """Build traditional Panchavati hermitage facing -Y with festive marigold toran & veranda props."""
     name = "SM_Arch_HermitageHut"
     col = col or get_or_create_collection(name)
     parts: List[bpy.types.Object] = []
 
-    # 1. Raised carved stone & packed-earth plinth (6.4m x 5.6m x 0.38m) + 3 front steps
+    # 1. Raised carved stone plinth + 3 wide front steps
     bm_stone = bmesh.new()
     _box(bm_stone, (0.0, 0.0, 0.19), (6.4, 5.6, 0.38))
-    # Subtle beveled plinth trim cap
     _box(bm_stone, (0.0, 0.0, 0.365), (6.56, 5.76, 0.07))
-    # Front veranda steps (-Y side)
     _box(bm_stone, (0.0, -3.12, 0.08), (2.4, 0.65, 0.16))
     _box(bm_stone, (0.0, -2.96, 0.21), (2.2, 0.44, 0.14))
     _box(bm_stone, (0.0, -2.84, 0.32), (2.0, 0.28, 0.10))
-    # Small low corner stone piers flanking stairs
     for sgn in (-1.0, 1.0):
         _box(bm_stone, (1.28 * sgn, -2.85, 0.34), (0.34, 0.34, 0.68))
         _box(bm_stone, (1.28 * sgn, -2.85, 0.70), (0.40, 0.40, 0.08))
     parts.append(_mesh_from_bmesh(name + "_Plinth", bm_stone, col, mats["stone"], smooth=False))
 
-    # 2. Mud-plaster enclosed cabin walls (4.6m wide x 3.6m deep, shifted +Y=0.55 to leave front veranda!)
+    # 2. Mud-plaster enclosed cabin walls
     bm_wall = bmesh.new()
     cy = 0.55
     wt = 0.24
     wh = 2.45
     wz = 0.38 + wh * 0.5
-    # Back wall (+Y)
     _box(bm_wall, (0.0, cy + 1.80, wz), (4.60, wt, wh))
-    # Side walls (-X, +X) with window openings framed cleanly
     for sgn in (-1.0, 1.0):
         wx = 2.18 * sgn
-        # Lower apron, upper lintel, front & back piers
         _box(bm_wall, (wx, cy, 0.38 + 0.52), (wt, 3.60, 1.04))
         _box(bm_wall, (wx, cy, 0.38 + 2.15), (wt, 3.60, 0.60))
         _box(bm_wall, (wx, cy - 1.18, 0.38 + 1.45), (wt, 1.24, 0.85))
         _box(bm_wall, (wx, cy + 1.18, 0.38 + 1.45), (wt, 1.24, 0.85))
-    # Front wall (-Y) with centered doorway opening (1.26m wide x 2.02m tall)
     fy = cy - 1.80
     _box(bm_wall, (-1.46, fy, wz), (1.68, wt, wh))
     _box(bm_wall, (1.46, fy, wz), (1.68, wt, wh))
     _box(bm_wall, (0.0, fy, 0.38 + 2.24), (1.30, wt, 0.44))
     parts.append(_mesh_from_bmesh(name + "_Walls", bm_wall, col, mats["mud_plaster"], smooth=False))
 
-    # 3. Structural carved teak timber posts, veranda awning beams, doorframe, window shutters & rafters
+    # 3. Structural carved teak timber posts, dado rail, eave brackets & rafters
     bm_wood = bmesh.new()
-    # Veranda front support posts (4 posts spanning X=-2.75..+2.75 at Y=-2.42)
     for px in (-2.75, -1.25, 1.25, 2.75):
         _cylinder(bm_wood, (px, -2.42, 0.38 + 1.18), 0.11, 0.095, 2.36, segments=10)
-        # Carved square base block & top capital bracket
         _box(bm_wood, (px, -2.42, 0.46), (0.28, 0.28, 0.16))
         _box(bm_wood, (px, -2.42, 2.66), (0.26, 0.48, 0.16))
-    # Corner & side structural posts anchored into plinth
+        # Subtle carved diagonal porch knee brackets
+        for side_b in (-1.0, 1.0):
+            if (px == -2.75 and side_b < 0) or (px == 2.75 and side_b > 0):
+                continue
+            _box(bm_wood, (px + side_b * 0.24, -2.42, 2.40), (0.09, 0.10, 0.42), rot_euler=(0, side_b * math.radians(38), 0))
     for px in (-2.26, 2.26):
         for py in (cy - 1.80, cy + 1.80):
             _cylinder(bm_wood, (px, py, 0.38 + 1.26), 0.115, 0.105, 2.52, segments=10)
-    # Tie beams along eaves perimeter
     _box(bm_wood, (0.0, -2.42, 2.72), (5.80, 0.18, 0.18))
     _box(bm_wood, (0.0, cy + 1.86, 2.84), (4.90, 0.18, 0.18))
     for sgn in (-1.0, 1.0):
         _box(bm_wood, (2.30 * sgn, 0.0, 2.80), (0.18, 5.20, 0.18))
-    # Doorframe & threshold + recessed open double doors
     _box(bm_wood, (-0.68, fy, 0.38 + 1.02), (0.14, 0.34, 2.04))
     _box(bm_wood, (0.68, fy, 0.38 + 1.02), (0.14, 0.34, 2.04))
     _box(bm_wood, (0.0, fy, 0.38 + 2.06), (1.60, 0.38, 0.18))
     _box(bm_wood, (0.0, fy, 0.42), (1.42, 0.36, 0.10))
-    # Warm recessed wooden back interior panel so doorway doesn't show empty void
     _box(bm_wood, (0.0, fy + 0.55, 0.38 + 1.02), (1.80, 0.10, 2.15))
-    # Decorative bamboo/teak window lattice bars on both sides
     for sgn in (-1.0, 1.0):
         wx = 2.18 * sgn
         _box(bm_wood, (wx, cy, 0.38 + 1.04), (0.30, 1.24, 0.08))
         _box(bm_wood, (wx, cy, 0.38 + 1.86), (0.30, 1.24, 0.08))
         for dy in (-0.34, 0.0, 0.34):
             _box(bm_wood, (wx, cy + dy, 0.38 + 1.45), (0.06, 0.06, 0.82))
-    # Continuous dark-teak waist dado rail wrapping side & back walls to seal plaster joint cleanly
+    # Continuous dark-teak waist dado rail sealing mud wall seam cleanly
     for sgn in (-1.0, 1.0):
         _box(bm_wood, (2.18 * sgn, cy, 0.38 + 1.04), (0.31, 3.68, 0.09))
     _box(bm_wood, (0.0, cy + 1.80, 0.38 + 1.04), (4.68, 0.31, 0.09))
-    # Roof ridge beam tucked snugly inside thatch ridge cap
     _box(bm_wood, (0.0, 0.35, 4.86), (2.42, 0.16, 0.14))
-    # Visible porch eave rafter tails
     for rx in (-2.5, -1.8, -1.1, -0.4, 0.4, 1.1, 1.8, 2.5):
         _box(bm_wood, (rx, -2.55, 2.66), (0.08, 0.90, 0.08), rot_euler=(math.radians(24), 0, 0))
     parts.append(_mesh_from_bmesh(name + "_Timber", bm_wood, col, mats["wood"], smooth=False))
 
-    # 4. Multi-tiered traditional palm-thatch pitched hip roof (generous protective overhang!)
+    # 4. Festive marigold garland toran draped visibly along front porch eave!
+    bm_toran = bmesh.new()
+    for span_x0, span_x1 in ((-3.30, -1.25), (-1.20, 1.20), (1.25, 3.30)):
+        pts = []
+        rads = []
+        steps = 10
+        for s in range(steps + 1):
+            t = s / steps
+            gx = span_x0 + (span_x1 - span_x0) * t
+            sag = 0.22 * (1.0 - (2.0 * t - 1.0) ** 2)
+            pts.append(Vector((gx, -3.40, 2.18 - sag)))
+            rads.append(0.068 + 0.018 * math.sin(t * math.pi * 6.0))
+        _sweep_tube(bm_toran, pts, rads, segments=8)
+    parts.append(_mesh_from_bmesh(name + "_MarigoldToran", bm_toran, col, mats["marigold"], smooth=True, auto_smooth=False))
+
+    # 5. Multi-tiered palm-thatch hip roof
     bm_roof = bmesh.new()
 
     def add_hip_tier(cx, cy_t, z_bot, z_top, bx, by, tx, ty):
@@ -192,24 +247,19 @@ def build_hermitage_hut(mats: Dict[str, bpy.types.Material], col: Optional[bpy.t
         bm_roof.faces.new((v3, v2, v1, v0))
         bm_roof.faces.new((t0, t1, t2, t3))
 
-    # Main lower sweeping thatch tier
     add_hip_tier(0.0, 0.08, 2.38, 3.62, 3.72, 3.40, 2.32, 1.92)
-    # Upper steeper thatch crown tier
     add_hip_tier(0.0, 0.35, 3.48, 4.92, 2.72, 2.24, 1.32, 0.28)
-    # Decorative woven thatch ridge cap
     add_hip_tier(0.0, 0.35, 4.84, 5.14, 1.44, 0.34, 1.24, 0.12)
-    # Low porch canopy overhang skirt tucked seamlessly under main tier
     add_hip_tier(0.0, -2.55, 2.18, 2.52, 3.55, 0.88, 3.30, 0.56)
     parts.append(_mesh_from_bmesh(name + "_ThatchRoof", bm_roof, col, mats["thatch"], smooth=False))
 
-    # 5. Subtle bronze kalasha finials along roof ridge ends
+    # 6. Bronze kalasha finials & veranda props
     bm_finial = bmesh.new()
     for sx in (-1.12, 1.12):
         _cylinder(bm_finial, (sx, 0.35, 5.22), 0.11, 0.03, 0.26, segments=10)
         bmesh.ops.create_uvsphere(bm_finial, u_segments=10, v_segments=8, radius=0.09, matrix=Matrix.Translation((sx, 0.35, 5.16)))
     parts.append(_mesh_from_bmesh(name + "_Finials", bm_finial, col, mats["bronze"]))
 
-    # 6. Warm diya lamps resting flush on front corner piers + clay water pot on veranda!
     for sgn in (-1.0, 1.0):
         d_lod0, d_lods, d_ucx = build_diya(mats, name=f"{name}_Diya_{int(sgn)}", col=col, scale=1.35)
         for ex in d_lods[1:] + d_ucx:
@@ -227,7 +277,6 @@ def build_hermitage_hut(mats: Dict[str, bpy.types.Material], col: Optional[bpy.t
     ground_objects_to_z([lod0], 0.0)
     lod1 = create_lod_copy(lod0, name + "_LOD1", 0.55, col)
     lod2 = create_lod_copy(lod0, name + "_LOD2", 0.30, col)
-
     ucx = [
         create_ucx_box("UCX_HermitageHut_Base", Vector((0.0, 0.0, 0.20)), Vector((6.4, 5.6, 0.40)), col),
         create_ucx_box("UCX_HermitageHut_Cabin", Vector((0.0, 0.55, 1.65)), Vector((4.65, 3.65, 2.55)), col),
@@ -241,7 +290,7 @@ def build_hermitage_hut(mats: Dict[str, bpy.types.Material], col: Optional[bpy.t
 # ---------------------------------------------------------------------------
 
 def build_stone_gate(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None):
-    """Build traditional carved sandstone pathway torana/temple archway (~5.8m wide, walk-through clear)."""
+    """Build traditional carved sandstone pathway torana/temple archway with carved flutes & lotus relief."""
     name = "SM_Arch_StoneGate"
     col = col or get_or_create_collection(name)
     parts: List[bpy.types.Object] = []
@@ -252,45 +301,42 @@ def build_stone_gate(mats: Dict[str, bpy.types.Material], col: Optional[bpy.type
     pillar_x = 1.95
     for sgn in (-1.0, 1.0):
         px = pillar_x * sgn
-        # Stepped square plinth base widened slightly on -Y so guardian diyas rest on flat open stone ledge!
         _box(bm_stone, (px, -0.05, 0.18), (1.50, 1.66, 0.36))
         _box(bm_stone, (px, 0.0, 0.46), (1.16, 1.12, 0.22))
         _box(bm_stone, (px, 0.0, 0.68), (0.94, 0.94, 0.22))
-        # Lower square shaft
         _box(bm_stone, (px, 0.0, 1.38), (0.76, 0.76, 1.20))
-        # Mid octagonal collar drum
+        # Subtle carved vertical relief flutes on front & rear faces of lower pillar
+        for fx in (-0.22, 0.0, 0.22):
+            _box(bm_trim, (px + fx, -0.39, 1.38), (0.07, 0.06, 0.96))
+            _box(bm_trim, (px + fx, 0.39, 1.38), (0.07, 0.06, 0.96))
         _cylinder(bm_stone, (px, 0.0, 2.38), 0.37, 0.35, 0.86, segments=8)
-        # Decorative carved band rings
         _box(bm_trim, (px, 0.0, 1.98), (0.86, 0.86, 0.14))
         _box(bm_trim, (px, 0.0, 2.86), (0.84, 0.84, 0.16))
-        # Upper square capital block
         _box(bm_stone, (px, 0.0, 3.30), (0.78, 0.78, 0.72))
-        # Flared lotus cushion capital
         _cylinder(bm_trim, (px, 0.0, 3.74), 0.38, 0.56, 0.22, segments=12)
-        # Stepped corbel brackets supporting lintel
         _box(bm_stone, (px, 0.0, 3.96), (1.28, 0.98, 0.24))
         _box(bm_stone, (px, 0.0, 4.16), (1.56, 1.06, 0.18))
-        # Clean low stepped outer plinth shoulder tucked cleanly BELOW the dark collar band!
         _box(bm_stone, (px + 0.44 * sgn, 0.0, 1.30), (0.16, 0.48, 1.18))
 
-    # Main carved lintel architrave beam spanning clear walk-through opening (~3.1m clear inside!)
     _box(bm_stone, (0.0, 0.0, 4.44), (5.88, 1.18, 0.42))
     _box(bm_trim, (0.0, 0.0, 4.76), (6.16, 1.32, 0.22))
     _box(bm_stone, (0.0, 0.0, 5.04), (5.20, 1.06, 0.34))
     _box(bm_stone, (0.0, 0.0, 5.34), (3.85, 0.88, 0.28))
     _box(bm_trim, (0.0, 0.0, 5.62), (2.40, 0.70, 0.28))
-    _cylinder(bm_trim, (0.0, -0.60, 4.44), 0.34, 0.30, 0.14, segments=12, rot_euler=(math.radians(90), 0, 0))
-    _cylinder(bm_trim, (0.0, 0.60, 4.44), 0.34, 0.30, 0.14, segments=12, rot_euler=(math.radians(90), 0, 0))
-
+    # Carved lotus medallion keystone + radial petals relief on both sides!
+    for y_side in (-0.60, 0.60):
+        _cylinder(bm_trim, (0.0, y_side, 4.44), 0.36, 0.32, 0.14, segments=14, rot_euler=(math.radians(90), 0, 0))
     parts.append(_mesh_from_bmesh(name + "_Stone", bm_stone, col, mats["stone"], smooth=False))
     parts.append(_mesh_from_bmesh(name + "_Carving", bm_trim, col, mats["stone_dark"], smooth=False))
 
     bm_finial = bmesh.new()
     bmesh.ops.create_uvsphere(bm_finial, u_segments=12, v_segments=10, radius=0.22, matrix=Matrix.Translation((0, 0, 5.92)))
     _cylinder(bm_finial, (0.0, 0.0, 6.24), 0.14, 0.025, 0.36, segments=12)
+    # Bronze lotus accent ring on medallion keystones
+    for y_side in (-0.68, 0.68):
+        _cylinder(bm_finial, (0.0, y_side, 4.44), 0.18, 0.16, 0.05, segments=12, rot_euler=(math.radians(90), 0, 0))
     parts.append(_mesh_from_bmesh(name + "_Kalasha", bm_finial, col, mats["bronze"]))
 
-    # Two warm flanking guardian diyas seated flush on OPEN flat front plinth ledge (y=-0.72, z=0.362)
     for sgn in (-1.0, 1.0):
         d_lod0, d_lods, d_ucx = build_diya(mats, name=f"{name}_Diya_{int(sgn)}", col=col, scale=1.15)
         for ex in d_lods[1:] + d_ucx:
@@ -306,7 +352,6 @@ def build_stone_gate(mats: Dict[str, bpy.types.Material], col: Optional[bpy.type
     ground_objects_to_z([lod0], 0.0)
     lod1 = create_lod_copy(lod0, name + "_LOD1", 0.55, col)
     lod2 = create_lod_copy(lod0, name + "_LOD2", 0.30, col)
-
     ucx = [
         create_ucx_box("UCX_StoneGate_Left", Vector((-pillar_x, 0.0, 2.1)), Vector((1.25, 1.25, 4.2)), col),
         create_ucx_box("UCX_StoneGate_Right", Vector((pillar_x, 0.0, 2.1)), Vector((1.25, 1.25, 4.2)), col),
@@ -316,11 +361,11 @@ def build_stone_gate(mats: Dict[str, bpy.types.Material], col: Optional[bpy.type
 
 
 # ---------------------------------------------------------------------------
-# Environment: Ancient Banyan Tree
+# Environment: Ancient Banyan Tree (RGBA Leaf-Cluster Frond Cards!)
 # ---------------------------------------------------------------------------
 
 def build_banyan_tree(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None, seed: int = 101):
-    """Build iconic spreading ancient banyan with buttress roots, aerial prop roots, and layered canopy."""
+    """Build spreading ancient banyan with buttress roots, aerial prop roots, multi-boughs & RGBA leaf cards."""
     name = "SM_Env_BanyanTree"
     col = col or get_or_create_collection(name)
     rng = random.Random(seed)
@@ -329,69 +374,68 @@ def build_banyan_tree(mats: Dict[str, bpy.types.Material], col: Optional[bpy.typ
     bm_bark = bmesh.new()
     trunk_pts = [
         Vector((0.0, 0.0, -0.15)),
-        Vector((0.08, -0.05, 1.1)),
-        Vector((-0.06, 0.08, 2.4)),
-        Vector((0.05, -0.04, 3.8)),
-        Vector((0.0, 0.0, 5.2)),
+        Vector((0.10, -0.06, 1.15)),
+        Vector((-0.08, 0.09, 2.45)),
+        Vector((0.06, -0.04, 3.85)),
+        Vector((0.0, 0.0, 5.45)),
     ]
-    _sweep_tube(bm_bark, trunk_pts, [1.28, 0.92, 0.78, 0.72, 0.56], segments=12)
+    _sweep_tube(bm_bark, trunk_pts, [1.30, 0.94, 0.80, 0.72, 0.54], segments=12)
 
     for k in range(6):
         ang = k * 2.0 * math.pi / 6.0 + rng.uniform(-0.2, 0.2)
         ca, sa = math.cos(ang), math.sin(ang)
         r_pts = [
-            Vector((ca * 0.55, sa * 0.55, 1.8)),
-            Vector((ca * 1.15, sa * 1.15, 0.75)),
-            Vector((ca * 1.95, sa * 1.95, -0.15)),
+            Vector((ca * 0.55, sa * 0.55, 1.85)),
+            Vector((ca * 1.20, sa * 1.20, 0.78)),
+            Vector((ca * 2.05, sa * 2.05, -0.15)),
         ]
         _sweep_tube(bm_bark, r_pts, [0.34, 0.24, 0.14], segments=8)
 
-    canopy_centers: List[Tuple[Vector, float, float]] = [(Vector((0.0, 0.0, 7.6)), 3.2, 2.1)]
-    for k in range(5):
-        ang = k * 2.0 * math.pi / 5.0 + 0.35 + rng.uniform(-0.18, 0.18)
+    clusters: List[Tuple[Vector, float, int]] = [(Vector((0.0, 0.0, 7.6)), 3.9, 14)]
+    for k in range(6):
+        ang = k * 2.0 * math.pi / 6.0 + 0.30 + rng.uniform(-0.18, 0.18)
         ca, sa = math.cos(ang), math.sin(ang)
-        reach = rng.uniform(3.4, 4.6)
-        height = rng.uniform(5.2, 6.4)
+        reach = rng.uniform(3.6, 4.9)
+        height = rng.uniform(5.2, 6.7)
         l_pts = [
             Vector((ca * 0.35, sa * 0.35, 3.6 + rng.uniform(-0.2, 0.4))),
-            Vector((ca * reach * 0.48, sa * reach * 0.48, height - 0.5)),
+            Vector((ca * reach * 0.50, sa * reach * 0.50, height - 0.6)),
             Vector((ca * reach, sa * reach, height)),
         ]
-        _sweep_tube(bm_bark, l_pts, [0.42, 0.28, 0.16], segments=8)
-        tip = l_pts[-1]
-        canopy_centers.append((tip + Vector((0, 0, 1.1)), rng.uniform(2.5, 3.3), rng.uniform(1.6, 2.2)))
+        _sweep_tube(bm_bark, l_pts, [0.40, 0.26, 0.14], segments=8)
+        # Secondary fork twig
+        f_ang = ang + rng.choice([-0.55, 0.55])
+        f_tip = l_pts[1] + Vector((math.cos(f_ang) * 1.85, math.sin(f_ang) * 1.85, 1.35))
+        _sweep_tube(bm_bark, [l_pts[1], f_tip], [0.16, 0.08], segments=6)
 
+        clusters.append((l_pts[-1] + Vector((0, 0, 0.9)), rng.uniform(2.9, 3.6), 10))
+        clusters.append((f_tip + Vector((0, 0, 0.7)), rng.uniform(2.2, 2.8), 7))
+
+        # Grounded hanging aerial prop roots
         root_top = l_pts[1]
-        rx, ry = root_top.x + rng.uniform(-0.2, 0.2), root_top.y + rng.uniform(-0.2, 0.2)
+        rx, ry = root_top.x + rng.uniform(-0.25, 0.25), root_top.y + rng.uniform(-0.25, 0.25)
         _sweep_tube(
             bm_bark,
             [root_top, Vector((rx, ry, root_top.z * 0.48)), Vector((rx * 1.04, ry * 1.04, -0.05))],
-            [0.10, 0.075, 0.09], segments=6,
+            [0.09, 0.065, 0.085], segments=6,
         )
     parts.append(_mesh_from_bmesh(name + "_Bark", bm_bark, col, mats["bark"], smooth=True, auto_smooth=False))
-
-    bm_deep = bmesh.new()
-    bm_sun = bmesh.new()
-    for idx, (cc, rxy, rz) in enumerate(canopy_centers):
-        _add_foliage_cluster(bm_deep, cc - Vector((0, 0, 0.25)), rxy * 1.04, rz * 0.9, seed=seed + idx * 7, subdivisions=2)
-        _add_foliage_cluster(bm_sun, cc + Vector((0.35, -0.35, 0.55)), rxy * 0.78, rz * 0.78, seed=seed + idx * 13 + 3, subdivisions=2)
-    parts.append(_mesh_from_bmesh(name + "_CanopyDeep", bm_deep, col, mats["foliage_deep"], smooth=True, auto_smooth=False))
-    parts.append(_mesh_from_bmesh(name + "_CanopySun", bm_sun, col, mats["foliage_sun"], smooth=True, auto_smooth=False))
+    parts.append(_build_leaf_card_canopy(name + "_FoliageCards", clusters, col, mats["foliage_card"], seed=seed))
 
     lod0 = join_meshes(parts, name, col)
     ground_objects_to_z([lod0], -0.08)
-    lod1 = create_lod_copy(lod0, name + "_LOD1", 0.50, col)
-    lod2 = create_lod_copy(lod0, name + "_LOD2", 0.26, col)
+    lod1 = create_lod_copy(lod0, name + "_LOD1", 0.56, col)
+    lod2 = create_lod_copy(lod0, name + "_LOD2", 0.30, col)
     ucx = [create_ucx_cylinder("UCX_BanyanTree", Vector((0, 0, 2.4)), 1.05, 4.8, 10, col)]
     return lod0, [lod0, lod1, lod2], ucx
 
 
 # ---------------------------------------------------------------------------
-# Environment: Tall Panchavati Sal Forest Tree
+# Environment: Tall Panchavati Sal Tree (RGBA Leaf-Cluster Frond Cards!)
 # ---------------------------------------------------------------------------
 
 def build_sal_tree(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None, seed: int = 202):
-    """Build tall straight Panchavati sal forest tree (~13m tall)."""
+    """Build tall straight Panchavati sal forest tree (~13m tall) with RGBA leaf-cluster frond cards."""
     name = "SM_Env_SalTree"
     col = col or get_or_create_collection(name)
     rng = random.Random(seed)
@@ -400,38 +444,31 @@ def build_sal_tree(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.
     bm_bark = bmesh.new()
     trunk_pts = [
         Vector((0, 0, -0.15)),
-        Vector((0.05, 0.04, 1.5)),
-        Vector((-0.06, 0.08, 4.2)),
-        Vector((0.04, -0.05, 7.2)),
-        Vector((0.0, 0.0, 10.2)),
+        Vector((0.06, 0.04, 1.6)),
+        Vector((-0.07, 0.08, 4.4)),
+        Vector((0.04, -0.05, 7.4)),
+        Vector((0.0, 0.0, 10.6)),
     ]
-    _sweep_tube(bm_bark, trunk_pts, [0.58, 0.42, 0.34, 0.26, 0.16], segments=10)
+    _sweep_tube(bm_bark, trunk_pts, [0.58, 0.42, 0.34, 0.26, 0.14], segments=10)
 
-    canopy_centers: List[Tuple[Vector, float, float]] = [
-        (Vector((0.0, 0.0, 11.4)), 2.3, 1.9),
-        (Vector((0.0, 0.0, 9.6)), 3.0, 1.8),
+    clusters: List[Tuple[Vector, float, int]] = [
+        (Vector((0.0, 0.0, 11.4)), 2.8, 10),
+        (Vector((0.0, 0.0, 9.6)), 3.2, 10),
     ]
-    for k in range(4):
-        ang = k * 2.0 * math.pi / 4.0 + rng.uniform(-0.3, 0.3)
+    for k in range(5):
+        ang = k * 2.0 * math.pi / 5.0 + rng.uniform(-0.28, 0.28)
         ca, sa = math.cos(ang), math.sin(ang)
-        z0 = 6.8 + k * 0.65
-        tip = Vector((ca * rng.uniform(1.8, 2.6), sa * rng.uniform(1.8, 2.6), z0 + 1.4))
-        _sweep_tube(bm_bark, [Vector((0, 0, z0)), tip], [0.18, 0.08], segments=6)
-        canopy_centers.append((tip + Vector((0, 0, 0.4)), rng.uniform(1.9, 2.5), rng.uniform(1.4, 1.8)))
+        z0 = 6.6 + k * 0.62
+        tip = Vector((ca * rng.uniform(2.0, 2.9), sa * rng.uniform(2.0, 2.9), z0 + 1.5))
+        _sweep_tube(bm_bark, [Vector((0, 0, z0)), tip], [0.18, 0.07], segments=6)
+        clusters.append((tip + Vector((0, 0, 0.45)), rng.uniform(2.2, 2.9), 7))
     parts.append(_mesh_from_bmesh(name + "_Bark", bm_bark, col, mats["bark"], smooth=True, auto_smooth=False))
-
-    bm_deep = bmesh.new()
-    bm_sun = bmesh.new()
-    for idx, (cc, rxy, rz) in enumerate(canopy_centers):
-        target = bm_sun if idx % 2 == 0 else bm_deep
-        _add_foliage_cluster(target, cc, rxy, rz, seed=seed + idx * 11, subdivisions=2)
-    parts.append(_mesh_from_bmesh(name + "_CanopyDeep", bm_deep, col, mats["foliage_deep"], smooth=True, auto_smooth=False))
-    parts.append(_mesh_from_bmesh(name + "_CanopySun", bm_sun, col, mats["foliage_sun"], smooth=True, auto_smooth=False))
+    parts.append(_build_leaf_card_canopy(name + "_FoliageCards", clusters, col, mats["foliage_card"], seed=seed))
 
     lod0 = join_meshes(parts, name, col)
     ground_objects_to_z([lod0], -0.08)
-    lod1 = create_lod_copy(lod0, name + "_LOD1", 0.50, col)
-    lod2 = create_lod_copy(lod0, name + "_LOD2", 0.28, col)
+    lod1 = create_lod_copy(lod0, name + "_LOD1", 0.56, col)
+    lod2 = create_lod_copy(lod0, name + "_LOD2", 0.30, col)
     ucx = [create_ucx_cylinder("UCX_SalTree", Vector((0, 0, 3.0)), 0.46, 6.0, 8, col)]
     return lod0, [lod0, lod1, lod2], ucx
 
@@ -441,7 +478,6 @@ def build_sal_tree(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.
 # ---------------------------------------------------------------------------
 
 def build_river_rock(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None, seed: int = 303):
-    """Build stratified mossy river rock boulder cluster."""
     name = "SM_Env_RiverRock"
     col = col or get_or_create_collection(name)
     rng = random.Random(seed)
@@ -471,11 +507,10 @@ def build_river_rock(mats: Dict[str, bpy.types.Material], col: Optional[bpy.type
 
 
 # ---------------------------------------------------------------------------
-# Environment: Organic Layered Waterfall Cliff Face
+# Environment: Waterfall Cliff Face (RGBA Fern-Crowned Ledges!)
 # ---------------------------------------------------------------------------
 
 def build_waterfall_cliff(mats: Dict[str, bpy.types.Material], col: Optional[bpy.types.Collection] = None, seed: int = 404):
-    """Build natural terraced rocky cliff (~20m wide x 12m deep x 13m tall) with mossy ledges & streaked cascade."""
     name = "SM_Env_WaterfallCliff"
     col = col or get_or_create_collection(name)
     rng = random.Random(seed)
@@ -491,7 +526,6 @@ def build_waterfall_cliff(mats: Dict[str, bpy.types.Material], col: Optional[bpy
         (Vector((10.4, 2.0, 2.6)), Vector((4.8, 4.6, 3.6))),
         (Vector((4.8, -1.6, 2.4)), Vector((3.6, 3.0, 3.0))),
         (Vector((6.4, 0.6, 9.2)), Vector((4.4, 4.2, 3.6))),
-        # Central chute backwall & thick top crest lip (seals top gap completely!)
         (Vector((0.0, 3.0, 5.6)), Vector((5.8, 3.8, 6.8))),
         (Vector((0.0, 1.8, 10.6)), Vector((5.8, 3.6, 2.8))),
     ]
@@ -506,17 +540,15 @@ def build_waterfall_cliff(mats: Dict[str, bpy.types.Material], col: Optional[bpy
             v.co = Vector((ctr.x + n.x * scl.x * crag, ctr.y + n.y * scl.y * crag, ctr.z + z))
     parts.append(_mesh_from_bmesh(name + "_Rock", bm_rock, col, mats["stone_dark"], smooth=True, auto_smooth=False))
 
-    bm_moss = bmesh.new()
-    for mx, my, mz, rxy, rz, s in (
-        (-6.2, 0.6, 12.6, 3.4, 1.4, seed + 1),
-        (6.4, 0.5, 12.2, 3.6, 1.4, seed + 2),
-        (-9.8, 1.8, 6.0, 2.8, 1.2, seed + 3),
-        (10.0, 1.6, 5.6, 2.9, 1.2, seed + 4),
-    ):
-        _add_foliage_cluster(bm_moss, Vector((mx, my, mz)), rxy, rz, seed=s, subdivisions=2)
-    parts.append(_mesh_from_bmesh(name + "_MossCaps", bm_moss, col, mats["foliage_deep"], smooth=True, auto_smooth=False))
+    # Hanging lush RGBA foliage/fern sprays draping naturally along cliff ledges!
+    cliff_clusters = [
+        (Vector((-6.2, 0.3, 12.6)), 3.2, 10),
+        (Vector((6.4, 0.3, 12.2)), 3.4, 10),
+        (Vector((-9.8, 1.4, 6.0)), 2.8, 7),
+        (Vector((10.0, 1.2, 5.6)), 2.9, 7),
+    ]
+    parts.append(_build_leaf_card_canopy(name + "_CliffFerns", cliff_clusters, col, mats["foliage_card"], seed=seed + 5))
 
-    # Jade-and-foam streaked cascade sheet tucked snugly inside top rock crest (zero gap!)
     bm_water = bmesh.new()
     rows = 12
     cols = 6

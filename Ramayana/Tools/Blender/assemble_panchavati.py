@@ -204,9 +204,8 @@ def _setup_world_and_lighting(col: bpy.types.Collection) -> None:
     out.location = (450, 0)
     bg = nt.nodes.new("ShaderNodeBackground")
     bg.location = (200, 0)
-    bg.inputs["Strength"].default_value = 0.85
+    bg.inputs["Strength"].default_value = 0.95
 
-    # Clean procedural warm golden-morning sky gradient (fast & deterministic on CPU!)
     tex_coord = nt.nodes.new("ShaderNodeTexCoord")
     tex_coord.location = (-550, 0)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -214,30 +213,59 @@ def _setup_world_and_lighting(col: bpy.types.Collection) -> None:
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.location = (-100, 0)
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.86, 0.69, 0.48, 1.0)  # warm misty golden horizon
-    ramp.color_ramp.elements[1].position = 0.48
-    ramp.color_ramp.elements[1].color = (0.34, 0.52, 0.72, 1.0)  # serene morning sky blue
+    ramp.color_ramp.elements[0].color = (0.94, 0.72, 0.44, 1.0)  # glowing warm golden mist horizon
+    mid = ramp.color_ramp.elements.new(0.18)
+    mid.color = (0.86, 0.76, 0.58, 1.0)
+    ramp.color_ramp.elements[-1].position = 0.56
+    ramp.color_ramp.elements[-1].color = (0.28, 0.48, 0.72, 1.0)  # crisp morning azure zenith
     nt.links.new(tex_coord.outputs["Generated"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
-    # Primary golden-hour Sun light
+    # Dramatic low golden-hour morning Sun light (~19 deg elevation -> long sculpted shadows!)
     sun_data = bpy.data.lights.new("SUN_GoldenMorning", type="SUN")
-    sun_data.energy = 3.8
-    sun_data.color = (1.0, 0.87, 0.68)
-    sun_data.angle = math.radians(2.2)
+    sun_data.energy = 4.6
+    sun_data.color = (1.0, 0.81, 0.54)
+    sun_data.angle = math.radians(1.8)
     sun_obj = bpy.data.objects.new("SUN_GoldenMorning", sun_data)
-    sun_obj.rotation_euler = Euler((math.radians(66), math.radians(10), math.radians(-38)))
+    sun_obj.rotation_euler = Euler((math.radians(71), math.radians(8), math.radians(-44)))
     link_exclusively(sun_obj, col)
 
-    # Gentle cool-jade fill bounce opposite the sun so shadows read clearly
+    # Cool blue-jade sky fill bounce opposite the sun
     fill_data = bpy.data.lights.new("SUN_CoolFill", type="SUN")
-    fill_data.energy = 0.75
-    fill_data.color = (0.72, 0.84, 0.96)
+    fill_data.energy = 0.85
+    fill_data.color = (0.68, 0.82, 0.98)
     fill_obj = bpy.data.objects.new("SUN_CoolFill", fill_data)
-    fill_obj.rotation_euler = Euler((math.radians(52), 0.0, math.radians(142)))
+    fill_obj.rotation_euler = Euler((math.radians(48), 0.0, math.radians(136)))
     link_exclusively(fill_obj, col)
+
+    # Subtle golden morning valley mist via Cycles Mist Pass + compositor mix (fast, zero noisy volumetrics!)
+    scene.view_layers[0].use_pass_mist = True
+    world.mist_settings.use_mist = True
+    world.mist_settings.start = 52.0
+    world.mist_settings.depth = 380.0
+    world.mist_settings.falloff = "QUADRATIC"
+
+    scene.use_nodes = True
+    cnt = scene.node_tree
+    cnt.nodes.clear()
+    rl = cnt.nodes.new("CompositorNodeRLayers")
+    rl.location = (-320, 0)
+    mix = cnt.nodes.new("CompositorNodeMixRGB")
+    mix.blend_type = "MIX"
+    mix.location = (60, 0)
+    mix.inputs[2].default_value = (0.90, 0.78, 0.58, 1.0)
+    math_n = cnt.nodes.new("CompositorNodeMath")
+    math_n.operation = "MULTIPLY"
+    math_n.location = (-130, -160)
+    math_n.inputs[1].default_value = 0.28
+    comp = cnt.nodes.new("CompositorNodeComposite")
+    comp.location = (300, 0)
+    cnt.links.new(rl.outputs["Mist"], math_n.inputs[0])
+    cnt.links.new(math_n.outputs["Value"], mix.inputs["Fac"])
+    cnt.links.new(rl.outputs["Image"], mix.inputs[1])
+    cnt.links.new(mix.outputs["Image"], comp.inputs["Image"])
 
 
 def _create_look_at_camera(name: str, loc: Tuple[float, float, float], target: Tuple[float, float, float], lens: float, col: bpy.types.Collection) -> bpy.types.Object:
@@ -494,6 +522,36 @@ def assemble_panchavati_scene(
         scale = rng.uniform(0.85, 1.95)
         _instance_mesh(asset_library["SM_Env_RiverRock"], f"RiverRock_{placed_rocks:02d}", Vector((rx, ry, rz - 0.18)), rng.uniform(0, 6.28), scale, col_env)
         placed_rocks += 1
+
+    # Lush riverbank RGBA fern/reed clusters framing the water edge & boulders
+    from generate_environment import _add_curved_leaf_card
+    bm_reeds = bmesh.new()
+    uv_reeds = bm_reeds.loops.layers.uv.verify()
+    for ri in range(48):
+        ry = rng.uniform(-75.0, 108.0)
+        side = -1.0 if (ri % 2 == 0) else 1.0
+        rw = river_half_width(ry)
+        rx = river_center_x(ry) + side * rng.uniform(rw * 0.88, rw * 1.38)
+        rz = terrain_height(rx, ry)
+        if _dist_to_pathway(rx, ry, pts) < 3.6:
+            continue
+        f_sz = rng.uniform(1.6, 2.8)
+        for k in range(3):
+            yaw = rng.uniform(0, 6.28)
+            _add_curved_leaf_card(
+                bm_reeds, uv_reeds,
+                Vector((rx, ry, max(WATER_LEVEL + 0.1, rz) + f_sz * 0.30)),
+                f_sz, Euler((math.radians(rng.uniform(55, 80)), math.radians(rng.uniform(-12, 12)), yaw)),
+                arch=0.22,
+            )
+    mesh_reeds = bpy.data.meshes.new("SM_Env_RiverReeds_Mesh")
+    bm_reeds.normal_update()
+    bm_reeds.to_mesh(mesh_reeds)
+    bm_reeds.free()
+    reeds_obj = bpy.data.objects.new("SM_Env_RiverReeds", mesh_reeds)
+    link_exclusively(reeds_obj, col_env)
+    assign_material(reeds_obj, mats["foliage_card"])
+    set_smooth_shading(reeds_obj, True, auto_smooth=False)
 
     # 7. Golden-hour lighting & Cameras
     _setup_world_and_lighting(col_cams)

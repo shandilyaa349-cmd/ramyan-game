@@ -1,6 +1,6 @@
 # Known Issues, Blockers & Risks — Ramayana: The Divine Journey
 
-**Last Updated Timestamp:** `2026-12-26T19:00:22Z`
+**Last Updated Timestamp:** `2026-12-26T19:19:36Z`
 **Owner:** `director-docs` (cross-referenced with `@qa-verifier` & `@toolchain-setup`)
 
 ---
@@ -36,5 +36,6 @@
 | `KI-010` | **UE5 C++ minor API signature deltas across UE 5.4 → 5.8** | Medium | `@ue-gameplay` targets clean standard UE5 idioms; expect routine warning/include tweaks on first workstation UBT compile |
 | `KI-011` | **UE 5.6/5.7 vs UE 5.8.2+ Android Target SDK 36 mismatch** | Medium | UE 5.8.2+ defaults to API 36; if using 5.6/5.7, apply manual Gradle & Target SDK 36 configuration |
 | `KI-012` | **Blender 4.0.2 vs 4.1+ Python API differences** (`use_auto_smooth`, Principled BSDF names) | Low | `@blender-assets` uses Blender 4.x socket names + `hasattr` guards |
-| `KI-013` | **Headless procedural character quality vs cinematic target** | High | Honest expectation: procedural Blender characters provide rigged vertical-slice greybox/stylized heroes — expect manual sculpting/retopology polish for commercial release |
+| `KI-013` | **Headless procedural character quality vs cinematic target** | High | Round 3 delivered stylized mobile pre-production blockouts; **Round 5 upgrade in progress** by `@blender-assets` (`#33`: facial planes, 1024×1024 face/zari/tilak textures, articulated hands/paduka, foliage alpha cards, golden-hour lighting). Commercial release will still benefit from manual sculpting/retopology polish. |
 | `KI-014` | **Devanagari text overflow in mobile touch UI buttons** | Medium | Keep HUD labels concise, test Large/Extra Large text sizes on real landscape aspect ratios (16:9 / 20:9) |
+| `KI-016` | **GitHub-hosted free runners lack disk/time headroom for full UE5 builds** | High | `validate_ramayana.yml` runs cleanly on free `ubuntu-latest`; `build_ue5_android.yml` defaults to `self-hosted` (or requires user-supplied UE5 archive/secret cache). See [`PHONE_DEV_GUIDE.md`](../Docs/PHONE_DEV_GUIDE.md). |

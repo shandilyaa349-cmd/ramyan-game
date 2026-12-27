@@ -52,7 +52,19 @@
 - Authored `Ramayana/Reports/FREE_GPU_AND_UE5_BUILD_RESEARCH.md` using verified host/browser facts from `#22` (`GCP Always Free`, `$300` Free Trial, `Cloud Shell`, `Antigravity Marketplace`/`Starter Tier`, `Google Colab` + official tools/MCP, `Google Drive` `5,120 GB` archive-only constraint, UE5 Linux specs, `EpicGames/UnrealEngine` HTTP 404, and unreached Epic security-check pages).
 - Updated `Ramayana/Reports/KNOWN_ISSUES.md` (`KI-001`, `KI-006`, `KI-015`).
 
-### Pending Updates
-- `@ue-gameplay`: `Tools/Unreal/import_and_build_panchavati.py` + editor-only plugin updates (`#23`).
-- `@toolchain-setup`: `Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` + `README_COLAB_UE5.md` (`#24`).
-- `@qa-verifier`: Audit `#22`–`#24` additions.
+### `2026-12-26T19:03:04Z` – `19:09:04Z` — Round 4 Complete (`#26`–`#31`, commit `350bc77`)
+- `@ue-gameplay` authored `Ramayana/Tools/Unreal/import_and_build_panchavati.py` + editor-only `PythonScriptPlugin`/`EditorScriptingUtilities` (`TargetAllowList: ["Editor"]`); fixed positional `unreal.Rotator` → keyword args & unbound `NormalTex` → `DefaultNormal`/`DefaultDiffuse` (`#26`, `#30`).
+- `@toolchain-setup` authored `Ramayana/Tools/Colab/Ramayana_UE5_Android_Builder.ipynb` (`nbformat 4.5`, 7 AST-valid code cells) + `README_COLAB_UE5.md`; added `Build.sh RamayanaEditor` compile step & `github_pat_` redaction (`#27`, `#29`).
+- `@qa-verifier` signed off Round 4: `run_all.py` **`4/4 PASS` (`0 FAIL, 0 WARN`, `84` files secret-scanned)**, `15/15` unit tests OK, `#25` research/issues docs `PASS` (`#31`).
+
+### `2026-12-26T19:18:12Z` – `19:19:36Z` — Round 5 Phone-First & Realism Sprint (`#32`–`#36`)
+- Authored `Ramayana/Docs/PHONE_DEV_GUIDE.md` (free-first Android phone guide: Epic/GitHub linking, 1-tap Colab badge + `GH_EPIC_TOKEN`, GitHub Android app Actions trigger, Drive `.apk` install + offline airplane-mode checklist).
+- Updated root `README.md` with **Open in Colab** badge, **GitHub Actions CI** summary, UE5-only (NO Godot) framing, and `350bc77` + Round 5 counts.
+- Updated `Ramayana/Reports/KNOWN_ISSUES.md` (`KI-013`, `KI-016`).
+
+### Pending Updates (Round 5 In Progress)
+- `@toolchain-setup`: `.github/workflows/{validate_ramayana,build_ue5_android}.yml` + upgraded Colab git/LFS/secret support (`#32`).
+- `@blender-assets`: Round 5 visual realism upgrade (sculpted faces, hands, paduka, zari dhoti, foliage leaf cards, golden-hour lighting) (`#33`).
+- `@visual-design`: `Tools/Assets/slice_ui_icons.py` + 9 sliced `256×256` RGBA UI icons + checkerboard preview (`#34`).
+- `@ue-gameplay`: UI icon import + Mobile Forward lookdev (`MI_Water_Godavari`, `MI_Foliage_Masked`, golden-hour lights) (`#35`).
+- `@qa-verifier`: Round 5 audit.

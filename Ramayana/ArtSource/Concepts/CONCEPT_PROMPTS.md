@@ -143,7 +143,31 @@ cb1328d1cb887d6622810d04043ded196b871a9167a02fb7b988429cdcbd2a27  concept_weapon
 - **Rights Status:** `ORIGINAL_CONCEPT_GENERATED` (NO copyrighted UI framing or *Where Winds Meet* motifs)
 - **Exact Prompt:**
 > Clean square sprite sheet grid of 9 original ancient-Indian-inspired game UI icons for a mobile action RPG, arranged in a neat symmetrical 3x3 grid with generous empty padding between every icon on a pure flat solid matte dark charcoal background (#1C1B19) for crisp transparent alpha extraction. Cohesive antique brushed gold-bronze (#B8863B) and warm sunlit ivory-ochre (#E8D8BE) metallic carved line-and-shape iconography with subtle sandstone/saffron inlaid highlights (#D97A2B), crisp bold readable silhouettes at small mobile screen sizes. NO square boxes, NO borders, NO frames, NO circular badges around the icons — only the clean isolated icon silhouettes themselves! Row 1: (1) curved traditional wooden bow with arrow, (2) classic curved ancient Indian talwar/khanda sword blade, (3) scalloped traditional bronze buckler shield. Row 2: (4) medicinal forest herb sprig with three veined leaves, (5) lit traditional clay diya oil lamp with teardrop flame, (6) tied ancient parchment scroll. Row 3: (7) sacred blooming stylized lotus emblem, (8) pointed feather-fletched quiver of arrows, (9) stylized carved teakwater pot / healing flask. Totally original minimal geometric-artisan ancient Indian craft aesthetic; zero copyrighted UI motifs, zero text, zero numbers, zero watermarks.
-- **Visual Review / Slicing Notes:** Symmetrical 3×3 grid, strong legibility at small mobile touch sizes, zero boxes/borders/frames. **Action needed before UE5 import:** Currently stored as RGB PNG on `#1C1B19` matte charcoal (NOT true alpha-channel RGBA yet). Slice into 9 individual 256×256 or 128×128 RGBA PNGs with clean background keying; take special care around the center diya lamp's soft amber flame glow so no dark halo fringe remains. Note also minor prompt typo (`teakwater`) resolved naturally into a classic brass/bronze spouted kamandalu/pot matching the bronze palette.
+- **Visual Review / Slicing Notes:** Symmetrical 3×3 grid, strong legibility at small mobile touch sizes, zero boxes/borders/frames. **Original source preserved untouched (`e3b5852b0c2e`).** **Round 5 slicing completed:** See Addendum below — `Ramayana/Tools/Assets/slice_ui_icons.py` slices this RGB sheet into 9 clean `256×256` RGBA PNGs with background decontamination, enclosed-pocket keying (`bow_arrow`, `kamandalu`), isolated-speck stripping (`lotus`), and soft warm golden aura recovery on `diya_lamp`. Note minor prompt typo (`teakwater`) resolved naturally into a classic brass/bronze spouted kamandalu/pot matching the bronze palette.
+
+---
+
+## Round 5 Addendum — Sliced RGBA UI Icons (`256×256`)
+
+Generated deterministically by [`Ramayana/Tools/Assets/slice_ui_icons.py`](../../Tools/Assets/slice_ui_icons.py) (pure Python + Pillow, zero numpy dependency) from the untouched source sheet `concept_mobile_ui_icons.png` (`e3b5852b0c2e`). Identical byte-for-byte RGBA PNGs are written to both:
+- `Ramayana/ArtSource/Textures/UI/icon_<name>.png` (art-source master)
+- `Ramayana/Content/UI/Icons/icon_<name>.png` (UE5 import staging for `/Game/UI/Icons/`)
+
+Alpha verification sheet: `Ramayana/ArtSource/Textures/UI/preview_icons_alpha.png` (`465,650` bytes, 3×3 labeled checkerboard composite visually inspected — zero black halos, zero edge clipping, `border_alpha=0` on all 9).
+
+| Cell | File | Subject | Size / Mode | Bytes | SHA-256 (prefix) | Transparent % | Key Extraction Note |
+| :-: | :--- | :--- | :-: | --: | :--- | --: | :--- |
+| `r0c0` | `icon_bow_arrow.png` | Curved Kodanda bow & drawn arrow | 256×256 RGBA | 41,441 | `58e2719c44b3` | 82.2% | Enclosed bowstring triangles keyed cleanly |
+| `r0c1` | `icon_sword.png` | Curved talwar/khanda blade | 256×256 RGBA | 33,840 | `44d434a188cb` | 85.1% | Crisp edge decontamination |
+| `r0c2` | `icon_shield.png` | Scalloped bronze buckler shield | 256×256 RGBA | 93,732 | `a148d2c08ef3` | 48.4% | Ornate rim intact, centered |
+| `r1c0` | `icon_herb.png` | Medicinal forest herb sprig | 256×256 RGBA | 63,314 | `b980ec87512e` | 68.1% | Clean leaf/stem gaps |
+| `r1c1` | `icon_diya_lamp.png` | Lit terracotta clay diya oil lamp | 256×256 RGBA | 55,936 | `edd712b75516` | 64.8% | Soft warm amber halo recovered; zero dark ring; wick intact |
+| `r1c2` | `icon_scroll.png` | Tied parchment lore scroll | 256×256 RGBA | 60,942 | `5a9546cdea3c` | 66.9% | Dark interior curl shadow preserved |
+| `r2c0` | `icon_lotus.png` | Sacred blooming lotus emblem | 256×256 RGBA | 70,542 | `382a15583efb` | 60.7% | Isolated 8-alpha speck stripped; centered `x=[19,235] y=[29,225]` |
+| `r2c1` | `icon_quiver.png` | Woven quiver with feathered arrows | 256×256 RGBA | 50,188 | `e13f751f9d17` | 74.7% | Arrow fletching tips intact |
+| `r2c2` | `icon_kamandalu.png` | Spouted bronze healing pot / kamandalu | 256×256 RGBA | 57,750 | `e0052964559f` | 66.4% | Enclosed handle loop keyed cleanly |
+
+*(Status: art-source + UE5-staging RGBA PNGs ready for `import_and_build_panchavati.py`; not yet imported into a live UE5 `.uasset` package because UE5 is not installed on this headless VM.)*
 
 ---
 
@@ -153,6 +177,8 @@ cb1328d1cb887d6622810d04043ded196b871a9167a02fb7b988429cdcbd2a27  concept_weapon
 - [x] Exact aspect ratios match brief (8× 16:9 at 1344×756, 1× 1:1 at 1024×1024).
 - [x] Palette hex codes consistent across character, environment, prop, and UI sheets.
 - [x] Respectful traditional depictions; zero movie actor likenesses, zero copyrighted costumes, zero *Where Winds Meet* UI copies.
-- [x] Clearly documented as **2D concept references**, not finished 3D assets or engine-ready RGBA UI sprites.
+- [x] Clearly documented as **2D concept references**, not finished 3D assets (and sliced RGBA icons staged in `Content/UI/Icons/`, pending live UE5 import).
+- [x] Round 5 sliced RGBA UI icons (`9/9` × `256×256` RGBA, `border_alpha=0`) generated deterministically and verified visually on `preview_icons_alpha.png`.
 - [x] Independent visual QA review by `@qa-verifier` completed (#14): **PASS WITH NOTES** (no regeneration required; turnaround/wick/RGBA notes logged above).
+- [ ] Round 5 RGBA UI icon review by `@qa-verifier` pending.
 - [ ] Human art-direction sign-off pending prior to commercial release.

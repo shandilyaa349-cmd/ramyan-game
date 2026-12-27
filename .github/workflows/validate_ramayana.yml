@@ -1,0 +1,63 @@
+name: Validate Ramayana Project
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Static, Schema, Asset & Notebook Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository (with Git LFS assets)
+        # Note: ramyan-game LFS assets are currently ~86 MB total, within GitHub's
+        # free 1 GB/month LFS bandwidth quota. Monitor LFS usage if heavy assets grow.
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight validation dependencies
+        run: python -m pip install --upgrade pip numpy Pillow
+
+      - name: Run Ramayana validation suite
+        run: python3 Ramayana/Tools/Validation/run_all.py
+
+      - name: Run Python unit & contract tests
+        run: python3 -m unittest discover -s Ramayana/Tests -p "test_*.py" -v
+
+      - name: Syntax-check UE5 Editor Python import script
+        run: python3 -m py_compile Ramayana/Tools/Unreal/import_and_build_panchavati.py
+
+      - name: Validate Colab notebook JSON & AST of all code cells
+        run: |
+          python3 - <<'PY'
+          import ast, json, pathlib
+
+          nb_path = pathlib.Path("Ramayana/Tools/Colab/Ramayana_UE5_Android_Builder.ipynb")
+          nb = json.loads(nb_path.read_text(encoding="utf-8"))
+          assert nb["nbformat"] == 4, f"Expected nbformat 4, got {nb.get('nbformat')}"
+          code_cells = 0
+          ids = set()
+          for idx, cell in enumerate(nb["cells"]):
+              cid = cell.get("id")
+              assert cid and cid not in ids, f"Missing/duplicate cell id at {idx}: {cid}"
+              ids.add(cid)
+              assert isinstance(cell.get("source"), list)
+              if cell["cell_type"] == "code":
+                  code_cells += 1
+                  ast.parse("".join(cell["source"]), filename=f"{nb_path.name}::cell[{idx}]({cid})")
+          assert code_cells > 0, "Notebook contains no code cells"
+          print(f"[PASS] {nb_path} nbformat={nb['nbformat']}.{nb.get('nbformat_minor')} ({code_cells} code cells AST-valid)")
+          PY

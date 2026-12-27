@@ -1,0 +1,262 @@
+name: Build UE5 Android (Manual 1-Tap)
+
+# Manual workflow_dispatch trigger designed for 1-tap use from the GitHub Android app.
+# NOTE ON RUNNERS: Standard free GitHub-hosted ubuntu-latest runners only provide limited
+# disk (~14 GB free after toolchains) and RAM (16 GB), which is insufficient for building
+# Unreal Engine 5 from source. Default is 'self-hosted' (your Linux workstation or cloud
+# VM with >=150 GB free disk and UE5 cached at /opt/ue5), unless you mount an official
+# UE5 binary cache. ZERO pirated mirrors and ZERO hardcoded credentials are permitted.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ue5_version:
+        description: "Official Unreal Engine 5 release tag (e.g. 5.5.4)"
+        required: false
+        default: "5.5.4"
+        type: string
+      runner_label:
+        description: "Runner label (use self-hosted for full UE5 builds)"
+        required: false
+        default: "self-hosted"
+        type: string
+      cook_flavor:
+        description: "Android texture compression cook flavor"
+        required: false
+        default: "ASTC"
+        type: choice
+        options:
+          - ASTC
+          - ETC2
+      client_config:
+        description: "Unreal build configuration"
+        required: false
+        default: "Development"
+        type: choice
+        options:
+          - Development
+          - Shipping
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_REQUIRED_API: "36"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_NDK_VERSION: "27.2.12479018"
+
+jobs:
+  build-android:
+    name: UE5 Android (${{ inputs.cook_flavor }} / ${{ inputs.client_config }})
+    runs-on: ${{ inputs.runner_label }}
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout repository (with Git LFS assets)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check runner resources & prepare log directory
+        run: |
+          mkdir -p "${RUNNER_TEMP}/ramayana_logs" "${RUNNER_TEMP}/builds/Android"
+          echo "=== Runner Hardware Summary ==="
+          nproc
+          free -h
+          df -h
+
+      - name: Resolve official Unreal Engine 5 installation
+        id: ue5
+        env:
+          UE5_LINUX_ARCHIVE_URL: ${{ secrets.UE5_LINUX_ARCHIVE_URL }}
+          EPIC_GITHUB_PAT: ${{ secrets.EPIC_GITHUB_PAT }}
+          UE5_VERSION: ${{ inputs.ue5_version }}
+          EXISTING_UE_ROOT: ${{ env.UE_ROOT }}
+        run: |
+          set -euo pipefail
+          FOUND_UE=""
+
+          # Option 1: Pre-installed official UE5 on self-hosted runner
+          for cand in "${EXISTING_UE_ROOT:-}" "/opt/ue5" "/opt/UnrealEngine" "$HOME/UnrealEngine"; do
+            if [ -n "${cand}" ] && [ -x "${cand}/Engine/Build/BatchFiles/RunUAT.sh" ]; then
+              FOUND_UE="${cand}"
+              echo "[OK] Using local pre-installed UE5 at ${FOUND_UE}"
+              break
+            fi
+          done
+
+          # Option 2: User-provided private/official UE5 Linux binary archive URL
+          if [ -z "${FOUND_UE}" ] && [ -n "${UE5_LINUX_ARCHIVE_URL:-}" ]; then
+            echo "[INFO] Downloading official UE5 archive from UE5_LINUX_ARCHIVE_URL..."
+            UE_WORK="${RUNNER_TEMP}/ue5"
+            mkdir -p "${UE_WORK}"
+            curl -fL --retry 3 -o "${RUNNER_TEMP}/ue5_archive.zip" "${UE5_LINUX_ARCHIVE_URL}"
+            unzip -q -o "${RUNNER_TEMP}/ue5_archive.zip" -d "${UE_WORK}"
+            rm -f "${RUNNER_TEMP}/ue5_archive.zip"
+            if [ -x "${UE_WORK}/Engine/Build/BatchFiles/RunUAT.sh" ]; then
+              FOUND_UE="${UE_WORK}"
+            else
+              MATCH="$(find "${UE_WORK}" -maxdepth 3 -path '*/Engine/Build/BatchFiles/RunUAT.sh' -print -quit || true)"
+              if [ -n "${MATCH}" ]; then
+                FOUND_UE="$(dirname "$(dirname "$(dirname "$(dirname "${MATCH}")")")")"
+              fi
+            fi
+          fi
+
+          # Option 3: Clone official EpicGames/UnrealEngine using linked GitHub PAT
+          if [ -z "${FOUND_UE}" ] && [ -n "${EPIC_GITHUB_PAT:-}" ]; then
+            echo "[INFO] Cloning official EpicGames/UnrealEngine tag ${UE5_VERSION}-release (shallow)..."
+            UE_WORK="${RUNNER_TEMP}/ue5"
+            # Avoid printing token in logs; use HTTP Authorization header transiently
+            AUTH_B64="$(printf 'x-access-token:%s' "${EPIC_GITHUB_PAT}" | base64 -w0)"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_B64}" \
+              clone --depth 1 --branch "${UE5_VERSION}-release" \
+              https://github.com/EpicGames/UnrealEngine.git "${UE_WORK}"
+            "${UE_WORK}/Setup.sh"
+            "${UE_WORK}/GenerateProjectFiles.sh"
+            make -C "${UE_WORK}" -j"$(nproc)" ShaderCompileWorker UnrealEditor
+            FOUND_UE="${UE_WORK}"
+          fi
+
+          if [ -z "${FOUND_UE}" ]; then
+            echo "::error::No official UE5 installation found."
+            echo "Provide ONE of the following before running this workflow:"
+            echo "  1. Pre-install official UE5 at /opt/ue5 on a self-hosted Linux runner."
+            echo "  2. Set repository secret UE5_LINUX_ARCHIVE_URL to your private/official Epic Linux_Unreal_Engine_5*.zip."
+            echo "  3. Link your GitHub account to Epic Games (unlocks EpicGames/UnrealEngine) and set secret EPIC_GITHUB_PAT."
+            echo "Note: Never use unofficial or pirated UE5 mirrors."
+            exit 1
+          fi
+
+          echo "ue_root=${FOUND_UE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Verify or configure Android SDK API 36 & NDK
+        id: android
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          if [ ! -d "${SDK_ROOT}/cmdline-tools/latest" ]; then
+            echo "[INFO] Android cmdline-tools missing at ${SDK_ROOT}; installing to ${RUNNER_TEMP}/android-sdk"
+            SDK_ROOT="${RUNNER_TEMP}/android-sdk"
+            mkdir -p "${SDK_ROOT}/cmdline-tools"
+            curl -fL -o "${RUNNER_TEMP}/cmdline-tools.zip" \
+              "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q "${RUNNER_TEMP}/cmdline-tools.zip" -d "${RUNNER_TEMP}/cmdline-tmp"
+            mv "${RUNNER_TEMP}/cmdline-tmp/cmdline-tools" "${SDK_ROOT}/cmdline-tools/latest"
+            rm -rf "${RUNNER_TEMP}/cmdline-tools.zip" "${RUNNER_TEMP}/cmdline-tmp"
+          fi
+
+          SDKMGR="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "${SDK_ROOT}/platforms/android-${ANDROID_REQUIRED_API}" ] || [ ! -d "${SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" ]; then
+            yes | "${SDKMGR}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null || true
+            "${SDKMGR}" --sdk_root="${SDK_ROOT}" \
+              "platform-tools" \
+              "platforms;android-${ANDROID_REQUIRED_API}" \
+              "build-tools;${ANDROID_BUILD_TOOLS}" \
+              "ndk;${ANDROID_NDK_VERSION}"
+          fi
+
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "${GITHUB_ENV}"
+          echo "NDKROOT=${SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+          echo "NDK_ROOT=${SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+          echo "[OK] Android SDK API ${ANDROID_REQUIRED_API} + NDK ${ANDROID_NDK_VERSION} ready at ${SDK_ROOT}"
+
+      - name: Compile RamayanaEditor & run headless Panchavati import
+        env:
+          UE_ROOT: ${{ steps.ue5.outputs.ue_root }}
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${GITHUB_WORKSPACE}/Ramayana"
+          UPROJECT="${PROJECT_DIR}/Ramayana.uproject"
+          IMPORT_SCRIPT="${PROJECT_DIR}/Tools/Unreal/import_and_build_panchavati.py"
+
+          "${UE_ROOT}/Engine/Build/BatchFiles/Linux/Build.sh" \
+            RamayanaEditor Linux Development \
+            -Project="${UPROJECT}" -waitmutex \
+            2>&1 | tee "${RUNNER_TEMP}/ramayana_logs/ue5_editor_build.log"
+
+          "${UE_ROOT}/Engine/Binaries/Linux/UnrealEditor-Cmd" \
+            "${UPROJECT}" \
+            -ExecutePythonScript="${IMPORT_SCRIPT}" \
+            -nullrhi -unattended -nop4 -nosplash -utf8output \
+            -abslog="${RUNNER_TEMP}/ramayana_logs/ue5_editor_import.log"
+
+      - name: Build, cook, stage & package Android build (RunUAT)
+        env:
+          UE_ROOT: ${{ steps.ue5.outputs.ue_root }}
+          COOK_FLAVOR: ${{ inputs.cook_flavor }}
+          CLIENT_CONFIG: ${{ inputs.client_config }}
+        run: |
+          set -euo pipefail
+          UPROJECT="${GITHUB_WORKSPACE}/Ramayana/Ramayana.uproject"
+          ARCHIVE_DIR="${RUNNER_TEMP}/builds/Android"
+          MAX_PROCS="$(python3 -c 'import os; print(max(1, min(4, os.cpu_count() or 2)))')"
+          UBT_CFG_DIR="${HOME}/.config/Unreal Engine/UnrealBuildTool"
+          mkdir -p "${UBT_CFG_DIR}"
+          cat > "${UBT_CFG_DIR}/BuildConfiguration.xml" <<EOF
+          <?xml version="1.0" encoding="utf-8" ?>
+          <Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">
+            <ParallelExecutor>
+              <MaxProcessorCount>${MAX_PROCS}</MaxProcessorCount>
+            </ParallelExecutor>
+            <LocalExecutor>
+              <MaxProcessorCount>${MAX_PROCS}</MaxProcessorCount>
+            </LocalExecutor>
+          </Configuration>
+          EOF
+
+          DIST_FLAG=""
+          if [ "${CLIENT_CONFIG}" = "Shipping" ]; then
+            DIST_FLAG="-distribution"
+          fi
+
+          "${UE_ROOT}/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
+            -project="${UPROJECT}" \
+            -noP4 \
+            -platform=Android \
+            -cookflavor="${COOK_FLAVOR}" \
+            -clientconfig="${CLIENT_CONFIG}" \
+            -target=Ramayana \
+            -build -cook -stage -pak -package -archive \
+            -archivedirectory="${ARCHIVE_DIR}" \
+            -nullrhi -unattended -utf8output \
+            ${DIST_FLAG} \
+            2>&1 | tee "${RUNNER_TEMP}/ramayana_logs/ue5_android_buildcookrun.log"
+
+      - name: Sanitize secrets from build logs
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+
+          log_dir = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "ramayana_logs")
+          patterns = [
+              re.compile(r"(AIza[0-9A-Za-z_\-]{30,})"),
+              re.compile(r"(ghp_[0-9A-Za-z]{20,})"),
+              re.compile(r"(github_pat_[0-9A-Za-z_]{20,})"),
+              re.compile(r"(ya29\.[0-9A-Za-z_\-\.]+)"),
+              re.compile(r"(AUTHORIZATION:\s*basic\s+\S+)", re.IGNORECASE),
+              re.compile(r"(password|passwd|storepass|keypass)\s*[:=]\s*\S+", re.IGNORECASE),
+          ]
+          for path in glob.glob(os.path.join(log_dir, "*.log")):
+              with open(path, "r", encoding="utf-8", errors="replace") as f:
+                  text = f.read()
+              for pat in patterns:
+                  text = pat.sub("[REDACTED]", text)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(text)
+              print(f"[SANITIZED] {path}")
+          PY
+
+      - name: Upload Android APK/AAB and sanitized build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ramayana-ue5-android-${{ inputs.cook_flavor }}-${{ inputs.client_config }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/builds/Android/**/*.apk
+            ${{ runner.temp }}/builds/Android/**/*.aab
+            ${{ runner.temp }}/ramayana_logs/*.log
