@@ -411,10 +411,10 @@ function loadAssets() {
               if (c.isMesh && c.material) {
                 c.material = new THREE.MeshStandardMaterial({
                   color: '#2c6f69',
-                  roughness: 0.16,
-                  metalness: 0.35,
+                  roughness: 0.42,
+                  metalness: 0.16,
                   transparent: true,
-                  opacity: 0.88,
+                  opacity: 0.90,
                 });
               }
             });
